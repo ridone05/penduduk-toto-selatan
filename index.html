@@ -3,20 +3,114 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Database Penduduk - Desa Toto Selatan</title>
+  <title>Dashboard Desa Toto Selatan</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
-    body { background: #f4f6f9; font-family: system-ui, sans-serif; }
-    .stat-card { border-radius: 10px; border: none; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-    .table-responsive { background: #fff; border-radius: 10px; padding: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-    .rekap-card { border-radius: 10px; border: none; box-shadow: 0 2px 6px rgba(0,0,0,0.05); height: 100%; }
-    .rekap-card .card-header { font-weight: 600; font-size: 13px; background: #fff; border-bottom: 1px solid #eee; }
+    body { background: #f4f6f9; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+    .wrapper { display: flex; min-height: 100vh; }
+    /* Sidebar */
+    .sidebar {
+      width: 250px;
+      background: #143627;
+      color: #d1e2d9;
+      flex-shrink: 0;
+      transition: all 0.25s;
+    }
+    .sidebar-brand {
+      padding: 16px 20px;
+      font-weight: 700;
+      font-size: 16px;
+      color: #fff;
+      background: #0e281d;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar-section {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #8ab39e;
+      padding: 16px 20px 6px;
+      text-transform: uppercase;
+    }
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      margin: 2px 10px;
+      border-radius: 8px;
+      color: #d1e2d9;
+      text-decoration: none;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .sidebar-link:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .sidebar-link.active { background: #2d8a5e; color: #fff; font-weight: 600; }
+    /* Main */
+    .main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: #fff;
+      padding: 12px 20px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    /* Color KPI Cards */
+    .kpi-card {
+      border-radius: 10px;
+      padding: 18px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+      height: 100%;
+    }
+    .kpi-card h3 { font-weight: 700; font-size: 24px; margin-bottom: 4px; }
+    .kpi-card p { font-size: 13px; margin-bottom: 0; opacity: 0.92; }
+    .kpi-icon {
+      position: absolute;
+      right: 14px;
+      bottom: 8px;
+      font-size: 46px;
+      opacity: 0.22;
+    }
+    .bg-c-green { background: linear-gradient(135deg, #28a745, #1e7e34); }
+    .bg-c-teal { background: linear-gradient(135deg, #17a2b8, #117a8b); }
+    .bg-c-blue { background: linear-gradient(135deg, #007bff, #0056b3); }
+    .bg-c-red { background: linear-gradient(135deg, #dc3545, #b02a37); }
+    .bg-c-yellow { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .bg-c-purple { background: linear-gradient(135deg, #6f42c1, #4e2a8e); }
+    .bg-c-orange { background: linear-gradient(135deg, #fd7e14, #d95d00); }
+    .bg-c-dark { background: linear-gradient(135deg, #20c997, #138d69); }
+
+    .chart-card, .rekap-card, .table-card {
+      background: #fff;
+      border-radius: 10px;
+      border: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      height: 100%;
+    }
+    .chart-card .card-header, .rekap-card .card-header {
+      background: #fff;
+      border-bottom: 1px solid #f0f0f0;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px 16px;
+    }
     .rekap-table { font-size: 12px; margin-bottom: 0; }
     .dup-row { background-color: #fff3cd !important; }
+
+    @media (max-width: 991px) {
+      .sidebar { position: fixed; z-index: 1050; left: -250px; top: 0; bottom: 0; }
+      .sidebar.show { left: 0; }
+    }
     @media print {
-      .no-print { display: none !important; }
+      .no-print, .sidebar, .topbar { display: none !important; }
       body { background: #fff; }
-      @page { size: 215mm 330mm landscape; margin: 10mm; } /* Ukuran F4 */
+      @page { size: 215mm 330mm landscape; margin: 10mm; }
     }
   </style>
 </head>
@@ -24,8 +118,8 @@
 
   <!-- HALAMAN LOGIN -->
   <div id="loginView" class="container d-flex justify-content-center align-items-center" style="min-height: 100vh;">
-    <div class="card p-4 shadow-sm" style="max-width: 380px; width: 100%;">
-      <h4 class="text-center mb-1 fw-bold text-primary">Desa Toto Selatan</h4>
+    <div class="card p-4 shadow-sm border-0" style="max-width: 380px; width: 100%; border-radius: 12px;">
+      <h4 class="text-center mb-1 fw-bold text-success">Desa Toto Selatan</h4>
       <p class="text-center text-muted small mb-4">Sistem Database Penduduk (Dusun I, II, III)</p>
       <form onsubmit="prosesLogin(event)">
         <div class="mb-3">
@@ -36,194 +130,278 @@
           <label class="form-label">Password</label>
           <input type="password" id="loginPass" class="form-control" required>
         </div>
-        <button type="submit" class="btn btn-primary w-100" id="btnLogin">Masuk</button>
+        <button type="submit" class="btn btn-success w-100" id="btnLogin">Masuk</button>
         <div id="loginError" class="text-danger small mt-2 text-center"></div>
       </form>
     </div>
   </div>
 
   <!-- DASHBOARD UTAMA -->
-  <div id="appView" class="container-fluid py-3 d-none">
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
-      <div>
-        <h4 class="mb-0 fw-bold text-primary">Database Penduduk Desa Toto Selatan</h4>
-        <small class="text-muted">Kec. Kabila, Kab. Bone Bolango</small>
+  <div id="appView" class="wrapper d-none">
+    <!-- SIDEBAR KIRI -->
+    <aside class="sidebar no-print" id="sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-building me-2"></i>Desa Toto Selatan
       </div>
-      <div class="d-flex gap-2 flex-wrap">
-        <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambah">+ Tambah Data</button>
-        <button class="btn btn-secondary btn-sm" onclick="window.print()">Cetak / PDF F4</button>
-        <button class="btn btn-outline-danger btn-sm" onclick="logout()">Keluar</button>
-      </div>
-    </div>
+      <div class="sidebar-section">01. Dashboard & Statistik</div>
+      <a class="sidebar-link active" id="nav-dashboard" onclick="bukaMenu('dashboard')">
+        <i class="bi bi-speedometer2"></i> Dashboard Utama
+      </a>
+      <a class="sidebar-link" id="nav-rekap" onclick="bukaMenu('rekap')">
+        <i class="bi bi-bar-chart-line"></i> Rekap & Wajib Pilih
+      </a>
+      <div class="sidebar-section">02. Kependudukan</div>
+      <a class="sidebar-link" id="nav-data" onclick="bukaMenu('data')">
+        <i class="bi bi-people"></i> Data Induk Penduduk
+      </a>
+      <a class="sidebar-link" data-bs-toggle="modal" data-bs-target="#modalTambah">
+        <i class="bi bi-person-plus"></i> Tambah Penduduk
+      </a>
+      <div class="sidebar-section">03. Lainnya</div>
+      <a class="sidebar-link" onclick="window.print()">
+        <i class="bi bi-printer"></i> Cetak / PDF F4
+      </a>
+      <a class="sidebar-link text-danger" onclick="logout()">
+        <i class="bi bi-box-arrow-left"></i> Keluar
+      </a>
+    </aside>
 
-    <!-- RINGKASAN STATISTIK UTAMA -->
-    <div class="row g-2 mb-3">
-      <div class="col-6 col-md-2">
-        <div class="card stat-card p-3 text-center">
-          <div class="small text-muted">Total Penduduk</div>
-          <h4 class="fw-bold mb-0" id="statTotal">0</h4>
+    <!-- KONTEN KANAN -->
+    <div class="main-content">
+      <header class="topbar no-print">
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-light btn-sm d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('show')">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <span class="fw-semibold text-secondary">Kec. Kabila, Kab. Bone Bolango</span>
         </div>
-      </div>
-      <div class="col-6 col-md-2">
-        <div class="card stat-card p-3 text-center">
-          <div class="small text-muted">Laki-laki</div>
-          <h4 class="fw-bold text-primary mb-0" id="statL">0</h4>
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambah">
+            <i class="bi bi-plus-lg"></i> Tambah Data
+          </button>
+          <span class="small text-muted d-none d-md-inline"><i class="bi bi-person-circle me-1"></i>Admin Desa</span>
         </div>
-      </div>
-      <div class="col-6 col-md-2">
-        <div class="card stat-card p-3 text-center">
-          <div class="small text-muted">Perempuan</div>
-          <h4 class="fw-bold text-danger mb-0" id="statP">0</h4>
-        </div>
-      </div>
-      <div class="col-6 col-md-2">
-        <div class="card stat-card p-3 text-center">
-          <div class="small text-muted">Jumlah KK Unik</div>
-          <h4 class="fw-bold text-success mb-0" id="statKK">0</h4>
-        </div>
-      </div>
-      <div class="col-6 col-md-2">
-        <div class="card stat-card p-3 text-center">
-          <div class="small text-muted">Wajib Pilih (17+/Kawin)</div>
-          <h4 class="fw-bold text-warning mb-0" id="statWP">0</h4>
-        </div>
-      </div>
-      <div class="col-6 col-md-2">
-        <div class="card stat-card p-3 text-center">
-          <div class="small text-muted">NIK Ganda</div>
-          <h4 class="fw-bold text-danger mb-0" id="statDup">0</h4>
-        </div>
-      </div>
-    </div>
+      </header>
 
-    <!-- NAVIGASI TAB: DATA PENDUDUK & REKAP STATISTIK -->
-    <ul class="nav nav-tabs mb-3 no-print" id="mainTabs" role="tablist">
-      <li class="nav-item" role="presentation">
-        <button class="nav-link active fw-semibold" id="tab-data" data-bs-toggle="tab" data-bs-target="#pane-data" type="button" role="tab">Data Penduduk</button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link fw-semibold" id="tab-rekap" data-bs-toggle="tab" data-bs-target="#pane-rekap" type="button" role="tab">Rekap Statistik & Wajib Pilih</button>
-      </li>
-    </ul>
+      <div class="container-fluid p-3 p-md-4">
 
-    <div class="tab-content">
-      <!-- TAB 1: TABEL DATA PENDUDUK -->
-      <div class="tab-pane fade show active" id="pane-data" role="tabpanel">
-        <div class="row g-2 mb-3 no-print">
-          <div class="col-md-4">
-            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Cari Nama / NIK / No KK..." oninput="renderTable()">
+        <!-- VIEW 1: DASHBOARD UTAMA -->
+        <div id="view-dashboard">
+          <div class="mb-3">
+            <h4 class="fw-bold mb-1">Dashboard Utama Desa</h4>
+            <p class="text-muted small mb-0">Statistik penduduk, KK, laki-laki/perempuan, usia, pendidikan, pekerjaan, wajib pilih, dan deteksi NIK ganda Desa Toto Selatan.</p>
           </div>
-          <div class="col-md-2">
-            <select id="filterDusun" class="form-select form-select-sm" onchange="renderTable()">
-              <option value="">Semua Dusun</option>
-              <option value="Dusun I">Dusun I</option>
-              <option value="Dusun II">Dusun II</option>
-              <option value="Dusun III">Dusun III</option>
-            </select>
+
+          <!-- BARIS 1: KARTU KPI WARNA-WARNI -->
+          <div class="row g-3 mb-3">
+            <div class="col-6 col-xl-3">
+              <div class="kpi-card bg-c-green">
+                <h3 id="kpiTotal">0</h3>
+                <p>Total Penduduk</p>
+                <i class="bi bi-people-fill kpi-icon"></i>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="kpi-card bg-c-teal">
+                <h3 id="kpiKK">0</h3>
+                <p>Total Kartu Keluarga</p>
+                <i class="bi bi-person-vcard-fill kpi-icon"></i>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="kpi-card bg-c-blue">
+                <h3 id="kpiLP">0 / 0</h3>
+                <p>Laki-laki / Perempuan</p>
+                <i class="bi bi-gender-ambiguous kpi-icon"></i>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="kpi-card bg-c-red">
+                <h3 id="kpiDup">0</h3>
+                <p>NIK Ganda</p>
+                <i class="bi bi-exclamation-triangle-fill kpi-icon"></i>
+              </div>
+            </div>
           </div>
-          <div class="col-md-2">
-            <select id="filterKet" class="form-select form-select-sm" onchange="renderTable()">
-              <option value="">Semua Status (KET)</option>
-              <option value="Aktif">Aktif</option>
-            </select>
+
+          <!-- BARIS 2: KARTU WAJIB PILIH & PER DUSUN -->
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+              <div class="kpi-card bg-c-yellow">
+                <h3 id="kpiWP">0</h3>
+                <p>Wajib Pilih (17+/Kawin)</p>
+                <i class="bi bi-check2-square kpi-icon"></i>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="kpi-card bg-c-dark">
+                <h3 id="kpiD1">0</h3>
+                <p>Dusun I</p>
+                <i class="bi bi-geo-alt-fill kpi-icon"></i>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="kpi-card bg-c-purple">
+                <h3 id="kpiD2">0</h3>
+                <p>Dusun II</p>
+                <i class="bi bi-geo-alt-fill kpi-icon"></i>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="kpi-card bg-c-orange">
+                <h3 id="kpiD3">0</h3>
+                <p>Dusun III</p>
+                <i class="bi bi-geo-alt-fill kpi-icon"></i>
+              </div>
+            </div>
           </div>
-          <div class="col-md-2">
-            <select id="filterKhusus" class="form-select form-select-sm" onchange="renderTable()">
-              <option value="">Semua Data</option>
-              <option value="dup_nik">Cek NIK Ganda</option>
-              <option value="wajib_pilih">Hanya Wajib Pilih</option>
-            </select>
-          </div>
-          <div class="col-md-2">
-            <button class="btn btn-outline-primary btn-sm w-100" onclick="loadData()">Refresh Data</button>
+
+          <!-- BARIS 3: 4 GRAFIK (SEPERTI CONTOH) -->
+          <div class="row g-3">
+            <div class="col-md-6 col-xl-3">
+              <div class="card chart-card">
+                <div class="card-header"><i class="bi bi-pie-chart me-1"></i> Laki-laki & Perempuan</div>
+                <div class="card-body d-flex align-items-center justify-content-center" style="height: 240px;">
+                  <canvas id="chartGender"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+              <div class="card chart-card">
+                <div class="card-header"><i class="bi bi-bar-chart me-1"></i> Statistik Usia</div>
+                <div class="card-body" style="height: 240px;">
+                  <canvas id="chartUsia"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+              <div class="card chart-card">
+                <div class="card-header"><i class="bi bi-mortarboard me-1"></i> Statistik Pendidikan</div>
+                <div class="card-body" style="height: 240px;">
+                  <canvas id="chartPendidikan"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+              <div class="card chart-card">
+                <div class="card-header"><i class="bi bi-briefcase me-1"></i> Statistik Pekerjaan</div>
+                <div class="card-body" style="height: 240px;">
+                  <canvas id="chartPekerjaan"></canvas>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="table-responsive">
-          <table class="table table-bordered table-striped table-sm align-middle" style="font-size: 12px;">
-            <thead class="table-dark text-center">
-              <tr>
-                <th>No</th>
-                <th>Dusun</th>
-                <th>No. KK</th>
-                <th>NIK</th>
-                <th>Nama</th>
-                <th>JK</th>
-                <th>TTL / Umur</th>
-                <th>Status Kawin</th>
-                <th>Status dlm KK</th>
-                <th>Ket</th>
-                <th>No Rumah</th>
-                <th class="no-print">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="tableBody">
-              <tr><td colspan="12" class="text-center py-4">Memuat data...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- TAB 2: REKAP STATISTIK LENGKAP -->
-      <div class="tab-pane fade" id="pane-rekap" role="tabpanel">
-        <!-- REKAP WAJIB PILIH PER DUSUN -->
-        <div class="card rekap-card mb-3">
-          <div class="card-header text-primary">Rekapitulasi Wajib Pilih (Usia 17 Tahun ke Atas atau Sudah Kawin/Cerai) per Dusun</div>
-          <div class="card-body p-2">
-            <div class="table-responsive shadow-none p-0">
-              <table class="table table-bordered table-sm rekap-table text-center align-middle">
-                <thead class="table-light">
+        <!-- VIEW 2: DATA INDUK PENDUDUK -->
+        <div id="view-data" class="d-none">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h4 class="fw-bold mb-0">Data Induk Penduduk</h4>
+            <button class="btn btn-outline-primary btn-sm no-print" onclick="loadData()"><i class="bi bi-arrow-clockwise"></i> Refresh Data</button>
+          </div>
+          <div class="card table-card p-3 mb-3 no-print">
+            <div class="row g-2">
+              <div class="col-md-4">
+                <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Cari Nama / NIK / No KK..." oninput="renderTable()">
+              </div>
+              <div class="col-md-3">
+                <select id="filterDusun" class="form-select form-select-sm" onchange="renderTable()">
+                  <option value="">Semua Dusun</option>
+                  <option value="Dusun I">Dusun I</option>
+                  <option value="Dusun II">Dusun II</option>
+                  <option value="Dusun III">Dusun III</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <select id="filterKet" class="form-select form-select-sm" onchange="renderTable()">
+                  <option value="">Semua Status</option>
+                  <option value="Aktif">Aktif</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <select id="filterKhusus" class="form-select form-select-sm" onchange="renderTable()">
+                  <option value="">Semua Data</option>
+                  <option value="dup_nik">Cek NIK Ganda</option>
+                  <option value="wajib_pilih">Hanya Wajib Pilih</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="card table-card p-3">
+            <div class="table-responsive">
+              <table class="table table-bordered table-striped table-sm align-middle mb-0" style="font-size: 12px;">
+                <thead class="table-dark text-center">
                   <tr>
-                    <th class="text-start">Dusun</th>
-                    <th>Laki-laki (L)</th>
-                    <th>Perempuan (P)</th>
-                    <th>Total Wajib Pilih</th>
+                    <th>No</th><th>Dusun</th><th>No. KK</th><th>NIK</th><th>Nama</th><th>JK</th>
+                    <th>TTL / Umur</th><th>Status Kawin</th><th>Status dlm KK</th><th>Ket</th><th>No Rumah</th>
+                    <th class="no-print">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="rekapWajibPilihBody"></tbody>
+                <tbody id="tableBody">
+                  <tr><td colspan="12" class="text-center py-4">Memuat data...</td></tr>
+                </tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <div class="row g-3">
-          <div class="col-md-4">
-            <div class="card rekap-card">
-              <div class="card-header">Rekap per Dusun</div>
-              <div class="card-body p-2" id="rekapDusun"></div>
+        <!-- VIEW 3: REKAP STATISTIK & WAJIB PILIH -->
+        <div id="view-rekap" class="d-none">
+          <h4 class="fw-bold mb-3">Rekap Statistik & Wajib Pilih</h4>
+          <div class="card p-2 mb-3 border-0 shadow-sm no-print">
+            <div class="row g-2 align-items-center">
+              <div class="col-auto fw-semibold small text-muted ps-3">Filter berdasarkan Dusun:</div>
+              <div class="col-md-3 col-6">
+                <select id="rekapFilterDusun" class="form-select form-select-sm" onchange="renderRekapStatistik()">
+                  <option value="">Semua Dusun</option>
+                  <option value="Dusun I">Dusun I</option>
+                  <option value="Dusun II">Dusun II</option>
+                  <option value="Dusun III">Dusun III</option>
+                </select>
+              </div>
+              <div class="col-auto small text-muted" id="rekapInfoTotal"></div>
             </div>
           </div>
-          <div class="col-md-4">
-            <div class="card rekap-card">
-              <div class="card-header">Rekap Agama</div>
-              <div class="card-body p-2" id="rekapAgama"></div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap per Dusun</div><div class="card-body p-2" id="rekapDusun"></div></div></div>
+            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Agama</div><div class="card-body p-2" id="rekapAgama"></div></div></div>
+            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Status Perkawinan</div><div class="card-body p-2" id="rekapKawin"></div></div></div>
+            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Golongan Darah</div><div class="card-body p-2" id="rekapGolDarah"></div></div></div>
+            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Pendidikan Terakhir</div><div class="card-body p-2" id="rekapPendidikan"></div></div></div>
+            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Pekerjaan</div><div class="card-body p-2" id="rekapPekerjaan"></div></div></div>
+          </div>
+
+          <div class="card rekap-card mb-3">
+            <div class="card-header text-success">Ringkasan Jumlah Wajib Pilih (17+ atau Sudah Kawin/Cerai)</div>
+            <div class="card-body p-2">
+              <table class="table table-bordered table-sm rekap-table text-center align-middle">
+                <thead class="table-light">
+                  <tr><th class="text-start">Dusun</th><th>Laki-laki (L)</th><th>Perempuan (P)</th><th>Total Wajib Pilih</th></tr>
+                </thead>
+                <tbody id="rekapWajibPilihBody"></tbody>
+              </table>
             </div>
           </div>
-          <div class="col-md-4">
-            <div class="card rekap-card">
-              <div class="card-header">Rekap Status Perkawinan</div>
-              <div class="card-body p-2" id="rekapKawin"></div>
+
+          <div class="card rekap-card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <span class="text-success">Daftar Lengkap Data Wajib Pilih (Nama, NIK, Dusun)</span>
+              <input type="text" id="searchWP" class="form-control form-control-sm no-print" style="max-width: 240px;" placeholder="Cari nama / NIK..." oninput="renderDaftarWajibPilih()">
             </div>
-          </div>
-          <div class="col-md-4">
-            <div class="card rekap-card">
-              <div class="card-header">Rekap Golongan Darah</div>
-              <div class="card-body p-2" id="rekapGolDarah"></div>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="card rekap-card">
-              <div class="card-header">Rekap Pendidikan Terakhir</div>
-              <div class="card-body p-2" id="rekapPendidikan"></div>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="card rekap-card">
-              <div class="card-header">Rekap Pekerjaan</div>
-              <div class="card-body p-2" id="rekapPekerjaan"></div>
+            <div class="card-body p-2">
+              <div class="table-responsive">
+                <table class="table table-bordered table-striped table-sm rekap-table align-middle">
+                  <thead class="table-dark text-center">
+                    <tr><th style="width:45px;">No</th><th>Nama Lengkap</th><th>NIK</th><th>JK</th><th>Umur</th><th>Status Kawin</th><th>Dusun</th></tr>
+                  </thead>
+                  <tbody id="daftarWajibPilihBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
+
       </div>
     </div>
   </div>
@@ -257,14 +435,17 @@
             <div class="col-md-8"><label class="form-label small">NAMA</label><input type="text" id="inNama" class="form-control form-control-sm" required></div>
             <div class="col-md-4">
               <label class="form-label small">JENIS KELAMIN</label>
-              <select id="inJK" class="form-select form-select-sm">
-                <option value="Laki-laki">Laki-laki</option>
-                <option value="Perempuan">Perempuan</option>
-              </select>
+              <select id="inJK" class="form-select form-select-sm"><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select>
             </div>
             <div class="col-md-4"><label class="form-label small">TEMPAT LAHIR</label><input type="text" id="inTempatLahir" class="form-control form-control-sm"></div>
-            <div class="col-md-4"><label class="form-label small">TANGGAL LAHIR (DD/MM/YYYY)</label><input type="text" id="inTglLahir" class="form-control form-control-sm" placeholder="Contoh: 05/08/1988"></div>
-            <div class="col-md-4"><label class="form-label small">UMUR</label><input type="text" id="inUmur" class="form-control form-control-sm" placeholder="Contoh: 38 tahun"></div>
+            <div class="col-md-4">
+              <label class="form-label small">TANGGAL LAHIR (DD/MM/YYYY)</label>
+              <input type="text" id="inTglLahir" class="form-control form-control-sm" placeholder="Contoh: 05/08/1988" oninput="hitungUmurOtomatis()">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">UMUR (Otomatis)</label>
+              <input type="text" id="inUmur" class="form-control form-control-sm bg-light" placeholder="Terisi otomatis..." readonly>
+            </div>
             <div class="col-md-3"><label class="form-label small">GOL DARAH</label><input type="text" id="inGolDarah" class="form-control form-control-sm" value="-"></div>
             <div class="col-md-3"><label class="form-label small">AGAMA</label><input type="text" id="inAgama" class="form-control form-control-sm" value="ISLAM"></div>
             <div class="col-md-3"><label class="form-label small">PENDIDIKAN TERAKHIR</label><input type="text" id="inPendidikan" class="form-control form-control-sm"></div>
@@ -272,10 +453,8 @@
             <div class="col-md-4">
               <label class="form-label small">STATUS PERKAWINAN</label>
               <select id="inStatusKawin" class="form-select form-select-sm">
-                <option value="BELUM KAWIN">BELUM KAWIN</option>
-                <option value="KAWIN">KAWIN</option>
-                <option value="CERAI HIDUP">CERAI HIDUP</option>
-                <option value="CERAI MATI">CERAI MATI</option>
+                <option value="BELUM KAWIN">BELUM KAWIN</option><option value="KAWIN">KAWIN</option>
+                <option value="CERAI HIDUP">CERAI HIDUP</option><option value="CERAI MATI">CERAI MATI</option>
               </select>
             </div>
             <div class="col-md-4"><label class="form-label small">STATUS DLM KK</label><input type="text" id="inStatusKK" class="form-control form-control-sm" placeholder="Kepala Keluarga / Istri / Anak"></div>
@@ -285,7 +464,7 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn btn-primary btn-sm" id="btnSimpan">Simpan Data</button>
+            <button type="submit" class="btn btn-success btn-sm" id="btnSimpan">Simpan Data</button>
           </div>
         </form>
       </div>
@@ -294,20 +473,51 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script>
+    // GANTI DENGAN URL WEB APP APPS SCRIPT ANDA (/exec)
     const API_URL = "https://script.google.com/macros/s/AKfycbyRhq4wBbjZ8V5ZT_OwaoMd_zLEQ8WUNdZYOsuTV9fv5evCKEqCugJLuXRYdvgNK34B8A/exec";
 
     let allData = [];
     let dupNikSet = new Set();
+    let currentWPData = [];
+    let charts = {};
 
     if (sessionStorage.getItem('logged_in') === 'yes') {
       showApp();
     }
 
+    function bukaMenu(nama) {
+      ['dashboard', 'data', 'rekap'].forEach(m => {
+        document.getElementById('view-' + m).classList.toggle('d-none', m !== nama);
+        const nav = document.getElementById('nav-' + m);
+        if (nav) nav.classList.toggle('active', m === nama);
+      });
+      document.getElementById('sidebar').classList.remove('show');
+    }
+
+    function hitungUmurOtomatis() {
+      const val = document.getElementById('inTglLahir').value.trim();
+      const out = document.getElementById('inUmur');
+      const parts = val.split('/');
+      if (parts.length !== 3) { out.value = ''; return; }
+      const d = parseInt(parts[0], 10), m = parseInt(parts[1], 10), y = parseInt(parts[2], 10);
+      if (isNaN(d) || isNaN(m) || isNaN(y) || y < 1900 || m < 1 || m > 12 || d < 1 || d > 31) { out.value = ''; return; }
+      const birth = new Date(y, m - 1, d), today = new Date();
+      let years = today.getFullYear() - birth.getFullYear();
+      let months = today.getMonth() - birth.getMonth();
+      if (today.getDate() < birth.getDate()) months--;
+      if (months < 0) { years--; months += 12; }
+      out.value = years < 0 ? '' : (years === 0 ? months + ' bulan' : years + ' tahun');
+    }
+
+    function parseUmurAngka(d) {
+      const s = (d['UMUR'] || '').toString().toLowerCase();
+      if (s.includes('bulan')) return 0;
+      return parseInt(s.replace(/\D/g, ''), 10) || 0;
+    }
+
     function isWajibPilih(d) {
-      const umurStr = (d['UMUR'] || '').toString();
-      const umurNum = parseInt(umurStr.replace(/\D/g, ''), 10) || 0;
       const status = (d['STATUS PERKAWINAN'] || '').toUpperCase();
-      return umurNum >= 17 || status === 'KAWIN' || status.includes('CERAI');
+      return parseUmurAngka(d) >= 17 || status === 'KAWIN' || status.includes('CERAI');
     }
 
     async function callAPI(action, data = {}) {
@@ -321,10 +531,8 @@
 
     async function prosesLogin(e) {
       e.preventDefault();
-      const btn = document.getElementById('btnLogin');
-      const err = document.getElementById('loginError');
+      const btn = document.getElementById('btnLogin'), err = document.getElementById('loginError');
       btn.disabled = true; btn.innerText = 'Memeriksa...'; err.innerText = '';
-
       try {
         const hasil = await callAPI('login', {
           username: document.getElementById('loginUser').value,
@@ -333,12 +541,8 @@
         if (hasil.status === 'success') {
           sessionStorage.setItem('logged_in', 'yes');
           showApp();
-        } else {
-          err.innerText = hasil.message;
-        }
-      } catch (error) {
-        err.innerText = 'Gagal terhubung ke server API.';
-      }
+        } else { err.innerText = hasil.message; }
+      } catch (error) { err.innerText = 'Gagal terhubung ke server API.'; }
       btn.disabled = false; btn.innerText = 'Masuk';
     }
 
@@ -348,10 +552,7 @@
       loadData();
     }
 
-    function logout() {
-      sessionStorage.removeItem('logged_in');
-      location.reload();
-    }
+    function logout() { sessionStorage.removeItem('logged_in'); location.reload(); }
 
     async function loadData() {
       document.getElementById('tableBody').innerHTML = '<tr><td colspan="12" class="text-center py-4">Memuat data dari Google Sheets...</td></tr>';
@@ -361,8 +562,8 @@
         if (json.status === 'success') {
           allData = json.data;
           hitungDuplikatNik(allData);
-          updateStats(allData);
-          renderRekapStatistik(allData);
+          updateStatsAndCharts(allData);
+          renderRekapStatistik();
           renderTable();
         }
       } catch (e) {
@@ -371,31 +572,73 @@
     }
 
     function hitungDuplikatNik(data) {
-      const nikCount = {};
-      dupNikSet = new Set();
-      data.forEach(d => {
-        const nik = (d['NIK'] || '').toString().trim();
-        if (!nik) return;
-        nikCount[nik] = (nikCount[nik] || 0) + 1;
-      });
-      Object.keys(nikCount).forEach(nik => {
-        if (nikCount[nik] > 1) dupNikSet.add(nik);
-      });
+      const c = {}; dupNikSet = new Set();
+      data.forEach(d => { const n = (d['NIK'] || '').toString().trim(); if (n) c[n] = (c[n] || 0) + 1; });
+      Object.keys(c).forEach(n => { if (c[n] > 1) dupNikSet.add(n); });
     }
 
-    function updateStats(data) {
+    function updateStatsAndCharts(data) {
       const total = data.length;
       const laki = data.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('l')).length;
       const perm = data.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('p')).length;
       const kkSet = new Set(data.map(d => (d['NOMOR KARTU KELUARGA'] || '').trim()).filter(Boolean));
       const wp = data.filter(isWajibPilih).length;
 
-      document.getElementById('statTotal').innerText = total;
-      document.getElementById('statL').innerText = laki;
-      document.getElementById('statP').innerText = perm;
-      document.getElementById('statKK').innerText = kkSet.size;
-      document.getElementById('statWP').innerText = wp;
-      document.getElementById('statDup').innerText = dupNikSet.size;
+      document.getElementById('kpiTotal').innerText = total;
+      document.getElementById('kpiKK').innerText = kkSet.size;
+      document.getElementById('kpiLP').innerText = `${laki} / ${perm}`;
+      document.getElementById('kpiDup').innerText = dupNikSet.size;
+      document.getElementById('kpiWP').innerText = wp;
+      document.getElementById('kpiD1').innerText = data.filter(d => d['DUSUN'] === 'Dusun I').length;
+      document.getElementById('kpiD2').innerText = data.filter(d => d['DUSUN'] === 'Dusun II').length;
+      document.getElementById('kpiD3').innerText = data.filter(d => d['DUSUN'] === 'Dusun III').length;
+
+      Object.values(charts).forEach(c => c.destroy());
+
+      // Chart 1: Gender Donut
+      charts.gender = new Chart(document.getElementById('chartGender'), {
+        type: 'doughnut',
+        data: { labels: ['Laki-laki', 'Perempuan'], datasets: [{ data: [laki, perm], backgroundColor: ['#198754', '#f59e0b'] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      // Chart 2: Usia
+      const bins = { '0-4': 0, '5-12': 0, '13-18': 0, '19-40': 0, '41-60': 0, '60+': 0 };
+      data.forEach(d => {
+        const u = parseUmurAngka(d);
+        if (u <= 4) bins['0-4']++;
+        else if (u <= 12) bins['5-12']++;
+        else if (u <= 18) bins['13-18']++;
+        else if (u <= 40) bins['19-40']++;
+        else if (u <= 60) bins['41-60']++;
+        else bins['60+']++;
+      });
+      charts.usia = new Chart(document.getElementById('chartUsia'), {
+        type: 'bar',
+        data: { labels: Object.keys(bins), datasets: [{ label: 'Jiwa', data: Object.values(bins), backgroundColor: '#0ea5e9' }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      // Helper top 5 horizontal bar
+      const topCounts = (field) => {
+        const m = {};
+        data.forEach(d => { const v = (d[field] || '').toString().trim() || 'Lainnya'; m[v] = (m[v] || 0) + 1; });
+        return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      };
+
+      const pend = topCounts('PENDIDIKAN TERAKHIR');
+      charts.pend = new Chart(document.getElementById('chartPendidikan'), {
+        type: 'bar',
+        data: { labels: pend.map(x => x[0]), datasets: [{ data: pend.map(x => x[1]), backgroundColor: '#14b8a6' }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      const pek = topCounts('PEKERJAAN');
+      charts.pek = new Chart(document.getElementById('chartPekerjaan'), {
+        type: 'bar',
+        data: { labels: pek.map(x => x[0]), datasets: [{ data: pek.map(x => x[1]), backgroundColor: '#f59e0b' }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
     }
 
     function buatTabelRekap(data, fieldName) {
@@ -406,53 +649,42 @@
       });
       const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
       if (sorted.length === 0) return '<div class="text-muted small p-2">Belum ada data.</div>';
-
-      const rows = sorted.map(([label, jml]) => `
-        <tr>
-          <td>${label}</td>
-          <td class="text-end fw-semibold" style="width:70px;">${jml}</td>
-        </tr>
-      `).join('');
-
-      return `<table class="table table-bordered table-sm rekap-table">${rows}</table>`;
+      return `<table class="table table-bordered table-sm rekap-table">${sorted.map(([l, j]) => `<tr><td>${l}</td><td class="text-end fw-semibold" style="width:70px;">${j}</td></tr>`).join('')}</table>`;
     }
 
-    function renderRekapStatistik(data) {
-      // Rekap Wajib Pilih per Dusun
-      const dusunList = ['Dusun I', 'Dusun II', 'Dusun III'];
+    function renderRekapStatistik() {
+      const selectedDusun = document.getElementById('rekapFilterDusun').value;
+      const dataFiltered = selectedDusun ? allData.filter(d => (d['DUSUN'] || '').trim() === selectedDusun) : allData;
+      document.getElementById('rekapInfoTotal').innerText = selectedDusun ? `Menampilkan ${dataFiltered.length} jiwa di ${selectedDusun}` : `Menampilkan seluruh ${dataFiltered.length} jiwa`;
+
+      document.getElementById('rekapDusun').innerHTML = buatTabelRekap(dataFiltered, 'DUSUN');
+      document.getElementById('rekapAgama').innerHTML = buatTabelRekap(dataFiltered, 'AGAMA');
+      document.getElementById('rekapKawin').innerHTML = buatTabelRekap(dataFiltered, 'STATUS PERKAWINAN');
+      document.getElementById('rekapGolDarah').innerHTML = buatTabelRekap(dataFiltered, 'GOL DARAH');
+      document.getElementById('rekapPendidikan').innerHTML = buatTabelRekap(dataFiltered, 'PENDIDIKAN TERAKHIR');
+      document.getElementById('rekapPekerjaan').innerHTML = buatTabelRekap(dataFiltered, 'PEKERJAAN');
+
+      const dusunList = selectedDusun ? [selectedDusun] : ['Dusun I', 'Dusun II', 'Dusun III'];
       let totalWPL = 0, totalWPP = 0;
       const wpRows = dusunList.map(dusun => {
-        const wpDusun = data.filter(d => (d['DUSUN'] || '').trim() === dusun && isWajibPilih(d));
+        const wpDusun = allData.filter(d => (d['DUSUN'] || '').trim() === dusun && isWajibPilih(d));
         const l = wpDusun.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('l')).length;
         const p = wpDusun.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('p')).length;
-        totalWPL += l;
-        totalWPP += p;
-        return `
-          <tr>
-            <td class="text-start fw-semibold">${dusun}</td>
-            <td>${l}</td>
-            <td>${p}</td>
-            <td class="fw-bold">${l + p}</td>
-          </tr>
-        `;
+        totalWPL += l; totalWPP += p;
+        return `<tr><td class="text-start fw-semibold">${dusun}</td><td>${l}</td><td>${p}</td><td class="fw-bold">${l + p}</td></tr>`;
       }).join('');
+      document.getElementById('rekapWajibPilihBody').innerHTML = wpRows + `<tr class="table-success fw-bold"><td class="text-start">TOTAL</td><td>${totalWPL}</td><td>${totalWPP}</td><td>${totalWPL + totalWPP}</td></tr>`;
 
-      document.getElementById('rekapWajibPilihBody').innerHTML = wpRows + `
-        <tr class="table-primary fw-bold">
-          <td class="text-start">TOTAL DESA</td>
-          <td>${totalWPL}</td>
-          <td>${totalWPP}</td>
-          <td>${totalWPL + totalWPP}</td>
-        </tr>
-      `;
+      currentWPData = dataFiltered.filter(isWajibPilih);
+      renderDaftarWajibPilih();
+    }
 
-      // Rekap kategori lainnya
-      document.getElementById('rekapDusun').innerHTML = buatTabelRekap(data, 'DUSUN');
-      document.getElementById('rekapAgama').innerHTML = buatTabelRekap(data, 'AGAMA');
-      document.getElementById('rekapKawin').innerHTML = buatTabelRekap(data, 'STATUS PERKAWINAN');
-      document.getElementById('rekapGolDarah').innerHTML = buatTabelRekap(data, 'GOL DARAH');
-      document.getElementById('rekapPendidikan').innerHTML = buatTabelRekap(data, 'PENDIDIKAN TERAKHIR');
-      document.getElementById('rekapPekerjaan').innerHTML = buatTabelRekap(data, 'PEKERJAAN');
+    function renderDaftarWajibPilih() {
+      const q = (document.getElementById('searchWP').value || '').toLowerCase();
+      const filtered = currentWPData.filter(d => !q || (d['NAMA'] || '').toLowerCase().includes(q) || (d['NIK'] || '').toString().toLowerCase().includes(q));
+      const tbody = document.getElementById('daftarWajibPilihBody');
+      if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">Tidak ada data wajib pilih.</td></tr>'; return; }
+      tbody.innerHTML = filtered.map((d, i) => `<tr><td class="text-center">${i + 1}</td><td>${d['NAMA'] || ''}</td><td>${d['NIK'] || ''}</td><td class="text-center">${d['JENIS KELAMIN'] || ''}</td><td class="text-center">${d['UMUR'] || ''}</td><td>${d['STATUS PERKAWINAN'] || ''}</td><td>${d['DUSUN'] || ''}</td></tr>`).join('');
     }
 
     function renderTable() {
@@ -463,113 +695,61 @@
 
       const filtered = allData.filter(d => {
         const nik = (d['NIK'] || '').toString().trim();
-        const matchDusun = !dusun || d['DUSUN'] === dusun;
-        const matchKet = !ket || (d['KET'] || '').toLowerCase() === ket.toLowerCase();
-        const matchKhusus =
-          !khusus ||
-          (khusus === 'dup_nik' && dupNikSet.has(nik)) ||
-          (khusus === 'wajib_pilih' && isWajibPilih(d));
-        const matchQ = !q ||
-          (d['NAMA'] || '').toLowerCase().includes(q) ||
-          nik.toLowerCase().includes(q) ||
-          (d['NOMOR KARTU KELUARGA'] || '').toLowerCase().includes(q);
-        return matchDusun && matchKet && matchKhusus && matchQ;
+        return (!dusun || d['DUSUN'] === dusun) &&
+          (!ket || (d['KET'] || '').toLowerCase() === ket.toLowerCase()) &&
+          (!khusus || (khusus === 'dup_nik' && dupNikSet.has(nik)) || (khusus === 'wajib_pilih' && isWajibPilih(d))) &&
+          (!q || (d['NAMA'] || '').toLowerCase().includes(q) || nik.toLowerCase().includes(q) || (d['NOMOR KARTU KELUARGA'] || '').toLowerCase().includes(q));
       });
 
       const tbody = document.getElementById('tableBody');
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="12" class="text-center py-3 text-muted">Data tidak ditemukan.</td></tr>';
-        return;
-      }
-
+      if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="12" class="text-center py-3 text-muted">Data tidak ditemukan.</td></tr>'; return; }
       tbody.innerHTML = filtered.map((d, i) => {
-        const nik = (d['NIK'] || '').toString().trim();
-        const isDup = dupNikSet.has(nik);
-        return `
-        <tr class="${isDup ? 'dup-row' : ''}">
-          <td class="text-center">${i + 1}</td>
-          <td>${d['DUSUN'] || ''}</td>
-          <td>${d['NOMOR KARTU KELUARGA'] || ''}</td>
-          <td>${nik}${isDup ? ' <span class="badge bg-danger">Ganda</span>' : ''}</td>
-          <td>${d['NAMA'] || ''}</td>
-          <td class="text-center">${d['JENIS KELAMIN'] || ''}</td>
-          <td>${d['TEMPAT LAHIR'] || ''}, ${d['TANGGAL LAHIR'] || ''} (${d['UMUR'] || ''})</td>
-          <td>${d['STATUS PERKAWINAN'] || ''}</td>
-          <td>${d['STATUS DLM KK'] || ''}</td>
-          <td class="text-center">${d['KET'] || ''}</td>
-          <td class="text-center">${d['NO RUMAH'] || ''}</td>
-          <td class="text-center no-print">
-            <button class="btn btn-outline-danger btn-sm py-0 px-1" onclick="hapusData('${d['ID']}', '${(d['NAMA'] || '').replace(/'/g, "\\'")}')">Hapus</button>
-          </td>
-        </tr>
-      `}).join('');
+        const nik = (d['NIK'] || '').toString().trim(), isDup = dupNikSet.has(nik);
+        return `<tr class="${isDup ? 'dup-row' : ''}">
+          <td class="text-center">${i + 1}</td><td>${d['DUSUN'] || ''}</td><td>${d['NOMOR KARTU KELUARGA'] || ''}</td>
+          <td>${nik}${isDup ? ' <span class="badge bg-danger">Ganda</span>' : ''}</td><td>${d['NAMA'] || ''}</td>
+          <td class="text-center">${d['JENIS KELAMIN'] || ''}</td><td>${d['TEMPAT LAHIR'] || ''}, ${d['TANGGAL LAHIR'] || ''} (${d['UMUR'] || ''})</td>
+          <td>${d['STATUS PERKAWINAN'] || ''}</td><td>${d['STATUS DLM KK'] || ''}</td><td class="text-center">${d['KET'] || ''}</td><td class="text-center">${d['NO RUMAH'] || ''}</td>
+          <td class="text-center no-print"><button class="btn btn-outline-danger btn-sm py-0 px-1" onclick="hapusData('${d['ID']}', '${(d['NAMA'] || '').replace(/'/g, "\\'")}')">Hapus</button></td>
+        </tr>`;
+      }).join('');
     }
 
     function cekNikLive() {
-      const nikInput = document.getElementById('inNIK').value.trim();
-      const warn = document.getElementById('nikWarn');
+      const nikInput = document.getElementById('inNIK').value.trim(), warn = document.getElementById('nikWarn');
       const existing = allData.find(d => (d['NIK'] || '').toString().trim() === nikInput);
-      if (nikInput && existing) {
-        warn.innerText = 'NIK sudah terdaftar atas nama: ' + (existing['NAMA'] || '-');
-      } else {
-        warn.innerText = '';
-      }
+      warn.innerText = (nikInput && existing) ? ('NIK sudah terdaftar atas nama: ' + (existing['NAMA'] || '-')) : '';
     }
 
     async function simpanData(e) {
       e.preventDefault();
       const nikInput = document.getElementById('inNIK').value.trim();
       const existing = allData.find(d => (d['NIK'] || '').toString().trim() === nikInput);
-      if (existing) {
-        alert('Gagal: NIK ' + nikInput + ' sudah terdaftar atas nama ' + (existing['NAMA'] || '-') + '!');
-        return;
-      }
-
-      const btn = document.getElementById('btnSimpan');
-      btn.disabled = true; btn.innerText = 'Menyimpan...';
-
+      if (existing) { alert('Gagal: NIK ' + nikInput + ' sudah terdaftar atas nama ' + (existing['NAMA'] || '-') + '!'); return; }
+      const btn = document.getElementById('btnSimpan'); btn.disabled = true; btn.innerText = 'Menyimpan...';
       const data = {
-        'DUSUN': document.getElementById('inDusun').value,
-        'NO URUT KK': document.getElementById('inNoUrutKK').value,
-        'NOMOR KARTU KELUARGA': document.getElementById('inNoKK').value,
-        'NIK': nikInput,
-        'NAMA': document.getElementById('inNama').value,
-        'JENIS KELAMIN': document.getElementById('inJK').value,
-        'TEMPAT LAHIR': document.getElementById('inTempatLahir').value,
-        'TANGGAL LAHIR': document.getElementById('inTglLahir').value,
-        'UMUR': document.getElementById('inUmur').value,
-        'GOL DARAH': document.getElementById('inGolDarah').value,
-        'AGAMA': document.getElementById('inAgama').value,
-        'PENDIDIKAN TERAKHIR': document.getElementById('inPendidikan').value,
-        'PEKERJAAN': document.getElementById('inPekerjaan').value,
-        'STATUS PERKAWINAN': document.getElementById('inStatusKawin').value,
-        'STATUS DLM KK': document.getElementById('inStatusKK').value,
-        'NAMA AYAH': document.getElementById('inAyah').value,
-        'NAMA IBU': document.getElementById('inIbu').value,
-        'KET': document.getElementById('inKet').value,
-        'NO RUMAH': document.getElementById('inNoRumah').value
+        'DUSUN': document.getElementById('inDusun').value, 'NO URUT KK': document.getElementById('inNoUrutKK').value,
+        'NOMOR KARTU KELUARGA': document.getElementById('inNoKK').value, 'NIK': nikInput,
+        'NAMA': document.getElementById('inNama').value, 'JENIS KELAMIN': document.getElementById('inJK').value,
+        'TEMPAT LAHIR': document.getElementById('inTempatLahir').value, 'TANGGAL LAHIR': document.getElementById('inTglLahir').value,
+        'UMUR': document.getElementById('inUmur').value, 'GOL DARAH': document.getElementById('inGolDarah').value,
+        'AGAMA': document.getElementById('inAgama').value, 'PENDIDIKAN TERAKHIR': document.getElementById('inPendidikan').value,
+        'PEKERJAAN': document.getElementById('inPekerjaan').value, 'STATUS PERKAWINAN': document.getElementById('inStatusKawin').value,
+        'STATUS DLM KK': document.getElementById('inStatusKK').value, 'NAMA AYAH': document.getElementById('inAyah').value,
+        'NAMA IBU': document.getElementById('inIbu').value, 'KET': document.getElementById('inKet').value, 'NO RUMAH': document.getElementById('inNoRumah').value
       };
-
       const res = await callAPI('tambah', { data });
       btn.disabled = false; btn.innerText = 'Simpan Data';
       if (res.status === 'success') {
         bootstrap.Modal.getInstance(document.getElementById('modalTambah')).hide();
-        e.target.reset();
-        document.getElementById('nikWarn').innerText = '';
-        loadData();
-      } else {
-        alert('Gagal menyimpan: ' + res.message);
-      }
+        e.target.reset(); document.getElementById('nikWarn').innerText = ''; loadData();
+      } else { alert('Gagal menyimpan: ' + res.message); }
     }
 
     async function hapusData(id, nama) {
       if (!confirm('Hapus data atas nama "' + nama + '"?')) return;
       const res = await callAPI('hapus', { id });
-      if (res.status === 'success') {
-        loadData();
-      } else {
-        alert('Gagal menghapus: ' + res.message);
-      }
+      if (res.status === 'success') loadData(); else alert('Gagal menghapus: ' + res.message);
     }
   </script>
 </body>
