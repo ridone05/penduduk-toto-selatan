@@ -148,11 +148,14 @@
         <i class="bi bi-speedometer2"></i> Dashboard Utama
       </a>
       <a class="sidebar-link" id="nav-rekap" onclick="bukaMenu('rekap')">
-        <i class="bi bi-bar-chart-line"></i> Rekap & Wajib Pilih
+        <i class="bi bi-bar-chart-line"></i> Rekap Statistik
       </a>
       <div class="sidebar-section">02. Kependudukan</div>
       <a class="sidebar-link" id="nav-data" onclick="bukaMenu('data')">
         <i class="bi bi-people"></i> Data Induk Penduduk
+      </a>
+      <a class="sidebar-link" id="nav-wp" onclick="bukaMenu('wp')">
+        <i class="bi bi-check2-square"></i> Data Wajib Pilih
       </a>
       <a class="sidebar-link" data-bs-toggle="modal" data-bs-target="#modalTambah">
         <i class="bi bi-person-plus"></i> Tambah Penduduk
@@ -192,7 +195,6 @@
             <p class="text-muted small mb-0">Statistik penduduk, KK, laki-laki/perempuan, usia, pendidikan, pekerjaan, wajib pilih, dan deteksi NIK ganda Desa Toto Selatan.</p>
           </div>
 
-          <!-- BARIS 1: KARTU KPI WARNA-WARNI -->
           <div class="row g-3 mb-3">
             <div class="col-6 col-xl-3">
               <div class="kpi-card bg-c-green">
@@ -224,7 +226,6 @@
             </div>
           </div>
 
-          <!-- BARIS 2: KARTU WAJIB PILIH & PER DUSUN -->
           <div class="row g-3 mb-4">
             <div class="col-6 col-xl-3">
               <div class="kpi-card bg-c-yellow">
@@ -256,7 +257,6 @@
             </div>
           </div>
 
-          <!-- BARIS 3: 4 GRAFIK (SEPERTI CONTOH) -->
           <div class="row g-3">
             <div class="col-md-6 col-xl-3">
               <div class="card chart-card">
@@ -345,9 +345,68 @@
           </div>
         </div>
 
-        <!-- VIEW 3: REKAP STATISTIK & WAJIB PILIH -->
+        <!-- VIEW 3: MENU TERSENDIRI DATA WAJIB PILIH -->
+        <div id="view-wp" class="d-none">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h4 class="fw-bold mb-0">Data Wajib Pilih (17+ / Sudah Kawin)</h4>
+            <button class="btn btn-outline-primary btn-sm no-print" onclick="loadData()"><i class="bi bi-arrow-clockwise"></i> Refresh Data</button>
+          </div>
+
+          <!-- RINGKASAN JUMLAH WAJIB PILIH PER DUSUN -->
+          <div class="card rekap-card mb-3">
+            <div class="card-header text-success">Ringkasan Jumlah Wajib Pilih per Dusun</div>
+            <div class="card-body p-2">
+              <table class="table table-bordered table-sm rekap-table text-center align-middle">
+                <thead class="table-light">
+                  <tr><th class="text-start">Dusun</th><th>Laki-laki (L)</th><th>Perempuan (P)</th><th>Total Wajib Pilih</th></tr>
+                </thead>
+                <tbody id="rekapWajibPilihBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- FILTER DUSUN & PENCARIAN NAMA/NIK -->
+          <div class="card table-card p-3 mb-3 no-print">
+            <div class="row g-2 align-items-center">
+              <div class="col-md-5">
+                <input type="text" id="searchWP" class="form-control form-control-sm" placeholder="Cari Nama atau NIK Wajib Pilih..." oninput="renderDaftarWajibPilih()">
+              </div>
+              <div class="col-md-4">
+                <select id="filterWPDusun" class="form-select form-select-sm" onchange="renderDaftarWajibPilih()">
+                  <option value="">Semua Dusun</option>
+                  <option value="Dusun I">Dusun I</option>
+                  <option value="Dusun II">Dusun II</option>
+                  <option value="Dusun III">Dusun III</option>
+                </select>
+              </div>
+              <div class="col-md-3 small text-muted text-md-end" id="wpInfoTotal"></div>
+            </div>
+          </div>
+
+          <!-- DAFTAR NAMA WAJIB PILIH (TANPA NO KK) -->
+          <div class="card table-card p-3">
+            <div class="table-responsive">
+              <table class="table table-bordered table-striped table-sm rekap-table align-middle mb-0">
+                <thead class="table-dark text-center">
+                  <tr>
+                    <th style="width:45px;">No</th>
+                    <th>Nama Lengkap</th>
+                    <th>NIK</th>
+                    <th>JK</th>
+                    <th>Umur</th>
+                    <th>Status Kawin</th>
+                    <th>Dusun</th>
+                  </tr>
+                </thead>
+                <tbody id="daftarWajibPilihBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 4: REKAP STATISTIK -->
         <div id="view-rekap" class="d-none">
-          <h4 class="fw-bold mb-3">Rekap Statistik & Wajib Pilih</h4>
+          <h4 class="fw-bold mb-3">Rekap Statistik Kependudukan</h4>
           <div class="card p-2 mb-3 border-0 shadow-sm no-print">
             <div class="row g-2 align-items-center">
               <div class="col-auto fw-semibold small text-muted ps-3">Filter berdasarkan Dusun:</div>
@@ -363,42 +422,13 @@
             </div>
           </div>
 
-          <div class="row g-3 mb-3">
+          <div class="row g-3">
             <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap per Dusun</div><div class="card-body p-2" id="rekapDusun"></div></div></div>
             <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Agama</div><div class="card-body p-2" id="rekapAgama"></div></div></div>
             <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Status Perkawinan</div><div class="card-body p-2" id="rekapKawin"></div></div></div>
             <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Golongan Darah</div><div class="card-body p-2" id="rekapGolDarah"></div></div></div>
             <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Pendidikan Terakhir</div><div class="card-body p-2" id="rekapPendidikan"></div></div></div>
             <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Pekerjaan</div><div class="card-body p-2" id="rekapPekerjaan"></div></div></div>
-          </div>
-
-          <div class="card rekap-card mb-3">
-            <div class="card-header text-success">Ringkasan Jumlah Wajib Pilih (17+ atau Sudah Kawin/Cerai)</div>
-            <div class="card-body p-2">
-              <table class="table table-bordered table-sm rekap-table text-center align-middle">
-                <thead class="table-light">
-                  <tr><th class="text-start">Dusun</th><th>Laki-laki (L)</th><th>Perempuan (P)</th><th>Total Wajib Pilih</th></tr>
-                </thead>
-                <tbody id="rekapWajibPilihBody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card rekap-card mb-3">
-            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <span class="text-success">Daftar Lengkap Data Wajib Pilih (Nama, NIK, Dusun)</span>
-              <input type="text" id="searchWP" class="form-control form-control-sm no-print" style="max-width: 240px;" placeholder="Cari nama / NIK..." oninput="renderDaftarWajibPilih()">
-            </div>
-            <div class="card-body p-2">
-              <div class="table-responsive">
-                <table class="table table-bordered table-striped table-sm rekap-table align-middle">
-                  <thead class="table-dark text-center">
-                    <tr><th style="width:45px;">No</th><th>Nama Lengkap</th><th>NIK</th><th>JK</th><th>Umur</th><th>Status Kawin</th><th>Dusun</th></tr>
-                  </thead>
-                  <tbody id="daftarWajibPilihBody"></tbody>
-                </table>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -478,7 +508,6 @@
 
     let allData = [];
     let dupNikSet = new Set();
-    let currentWPData = [];
     let charts = {};
 
     if (sessionStorage.getItem('logged_in') === 'yes') {
@@ -486,7 +515,7 @@
     }
 
     function bukaMenu(nama) {
-      ['dashboard', 'data', 'rekap'].forEach(m => {
+      ['dashboard', 'data', 'wp', 'rekap'].forEach(m => {
         document.getElementById('view-' + m).classList.toggle('d-none', m !== nama);
         const nav = document.getElementById('nav-' + m);
         if (nav) nav.classList.toggle('active', m === nama);
@@ -564,6 +593,7 @@
           hitungDuplikatNik(allData);
           updateStatsAndCharts(allData);
           renderRekapStatistik();
+          renderDaftarWajibPilih();
           renderTable();
         }
       } catch (e) {
@@ -595,14 +625,12 @@
 
       Object.values(charts).forEach(c => c.destroy());
 
-      // Chart 1: Gender Donut
       charts.gender = new Chart(document.getElementById('chartGender'), {
         type: 'doughnut',
         data: { labels: ['Laki-laki', 'Perempuan'], datasets: [{ data: [laki, perm], backgroundColor: ['#198754', '#f59e0b'] }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
       });
 
-      // Chart 2: Usia
       const bins = { '0-4': 0, '5-12': 0, '13-18': 0, '19-40': 0, '41-60': 0, '60+': 0 };
       data.forEach(d => {
         const u = parseUmurAngka(d);
@@ -619,7 +647,6 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       });
 
-      // Helper top 5 horizontal bar
       const topCounts = (field) => {
         const m = {};
         data.forEach(d => { const v = (d[field] || '').toString().trim() || 'Lainnya'; m[v] = (m[v] || 0) + 1; });
@@ -663,7 +690,13 @@
       document.getElementById('rekapGolDarah').innerHTML = buatTabelRekap(dataFiltered, 'GOL DARAH');
       document.getElementById('rekapPendidikan').innerHTML = buatTabelRekap(dataFiltered, 'PENDIDIKAN TERAKHIR');
       document.getElementById('rekapPekerjaan').innerHTML = buatTabelRekap(dataFiltered, 'PEKERJAAN');
+    }
 
+    function renderDaftarWajibPilih() {
+      const q = (document.getElementById('searchWP').value || '').toLowerCase();
+      const selectedDusun = document.getElementById('filterWPDusun').value;
+
+      // Ringkasan angka wajib pilih per dusun
       const dusunList = selectedDusun ? [selectedDusun] : ['Dusun I', 'Dusun II', 'Dusun III'];
       let totalWPL = 0, totalWPP = 0;
       const wpRows = dusunList.map(dusun => {
@@ -675,15 +708,19 @@
       }).join('');
       document.getElementById('rekapWajibPilihBody').innerHTML = wpRows + `<tr class="table-success fw-bold"><td class="text-start">TOTAL</td><td>${totalWPL}</td><td>${totalWPP}</td><td>${totalWPL + totalWPP}</td></tr>`;
 
-      currentWPData = dataFiltered.filter(isWajibPilih);
-      renderDaftarWajibPilih();
-    }
+      // Daftar nama wajib pilih sesuai filter dusun & pencarian
+      const filtered = allData.filter(d =>
+        isWajibPilih(d) &&
+        (!selectedDusun || (d['DUSUN'] || '').trim() === selectedDusun) &&
+        (!q || (d['NAMA'] || '').toLowerCase().includes(q) || (d['NIK'] || '').toString().toLowerCase().includes(q))
+      );
 
-    function renderDaftarWajibPilih() {
-      const q = (document.getElementById('searchWP').value || '').toLowerCase();
-      const filtered = currentWPData.filter(d => !q || (d['NAMA'] || '').toLowerCase().includes(q) || (d['NIK'] || '').toString().toLowerCase().includes(q));
+      document.getElementById('wpInfoTotal').innerText = `Total tampil: ${filtered.length} jiwa`;
       const tbody = document.getElementById('daftarWajibPilihBody');
-      if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">Tidak ada data wajib pilih.</td></tr>'; return; }
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">Tidak ada data wajib pilih.</td></tr>';
+        return;
+      }
       tbody.innerHTML = filtered.map((d, i) => `<tr><td class="text-center">${i + 1}</td><td>${d['NAMA'] || ''}</td><td>${d['NIK'] || ''}</td><td class="text-center">${d['JENIS KELAMIN'] || ''}</td><td class="text-center">${d['UMUR'] || ''}</td><td>${d['STATUS PERKAWINAN'] || ''}</td><td>${d['DUSUN'] || ''}</td></tr>`).join('');
     }
 
