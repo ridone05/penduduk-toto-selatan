@@ -98,7 +98,23 @@
       padding: 12px 16px;
     }
     .rekap-table { font-size: 12px; margin-bottom: 0; }
+    .usia-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 6px;
+    }
+    .usia-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 5px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      background: #fafbfc;
+    }
     .dup-row { background-color: #fff3cd !important; }
+    .print-header { display: none; }
 
     @media (max-width: 991px) {
       .sidebar { position: fixed; z-index: 1050; left: -250px; top: 0; bottom: 0; }
@@ -106,7 +122,13 @@
     }
     @media print {
       .no-print, .sidebar, .topbar { display: none !important; }
-      body { background: #fff; }
+      body { background: #fff !important; font-size: 11px; }
+      .wrapper, .main-content, .container-fluid { display: block !important; padding: 0 !important; margin: 0 !important; }
+      .print-header { display: block; text-align: center; margin-bottom: 12px; border-bottom: 2px solid #000; padding-bottom: 6px; }
+      .rekap-card, .table-card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; page-break-inside: avoid; margin-bottom: 10px; }
+      .card-body { max-height: none !important; overflow: visible !important; }
+      .usia-grid { grid-template-columns: repeat(6, 1fr) !important; gap: 4px !important; }
+      .usia-item { padding: 3px 6px !important; font-size: 10px !important; border: 1px solid #999 !important; background: #fff !important; }
       @page { size: 215mm 330mm landscape; margin: 10mm; }
     }
   </style>
@@ -173,19 +195,29 @@
           </button>
           <span class="fw-semibold text-secondary">Kec. Kabila, Kab. Bone Bolango</span>
         </div>
-        <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+            <i class="bi bi-printer"></i> Cetak / PDF
+          </button>
           <button class="btn btn-success btn-sm" onclick="bukaTambah()">
             <i class="bi bi-plus-lg"></i> Tambah Data
           </button>
-          <span class="small text-muted d-none d-md-inline"><i class="bi bi-person-circle me-1"></i>Admin Desa</span>
+          <span class="small text-muted d-none d-md-inline ms-2"><i class="bi bi-person-circle me-1"></i>Admin Desa</span>
         </div>
       </header>
 
       <div class="container-fluid p-3 p-md-4">
 
+        <!-- KOP KHUSUS PRINT / PDF -->
+        <div class="print-header">
+          <h5 class="fw-bold mb-0">PEMERINTAH DESA TOTO SELATAN</h5>
+          <div class="small">Kecamatan Kabila, Kabupaten Bone Bolango, Provinsi Gorontalo</div>
+          <div class="small fw-semibold mt-1" id="printJudul">Laporan Data Kependudukan</div>
+        </div>
+
         <!-- VIEW 1: DASHBOARD UTAMA -->
         <div id="view-dashboard">
-          <div class="mb-3">
+          <div class="mb-3 no-print">
             <h4 class="fw-bold mb-1">Dashboard Utama Desa</h4>
             <p class="text-muted small mb-0">Statistik penduduk, kepala keluarga (L/P), usia, pendidikan, pekerjaan, wajib pilih, dan deteksi NIK ganda Desa Toto Selatan.</p>
           </div>
@@ -290,9 +322,9 @@
 
         <!-- VIEW 2: DATA INDUK PENDUDUK -->
         <div id="view-data" class="d-none">
-          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
             <h4 class="fw-bold mb-0">Data Induk Penduduk</h4>
-            <button class="btn btn-outline-primary btn-sm no-print" onclick="loadData()"><i class="bi bi-arrow-clockwise"></i> Refresh Data</button>
+            <button class="btn btn-outline-primary btn-sm" onclick="loadData()"><i class="bi bi-arrow-clockwise"></i> Refresh Data</button>
           </div>
           <div class="card table-card p-3 mb-3 no-print">
             <div class="row g-2">
@@ -352,9 +384,9 @@
 
         <!-- VIEW 3: DATA WAJIB PILIH -->
         <div id="view-wp" class="d-none">
-          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
             <h4 class="fw-bold mb-0">Data Wajib Pilih (17+ / Sudah Kawin)</h4>
-            <button class="btn btn-outline-primary btn-sm no-print" onclick="loadData()"><i class="bi bi-arrow-clockwise"></i> Refresh Data</button>
+            <button class="btn btn-outline-primary btn-sm" onclick="loadData()"><i class="bi bi-arrow-clockwise"></i> Refresh Data</button>
           </div>
           <div class="card rekap-card mb-3">
             <div class="card-header text-success">Ringkasan Jumlah Wajib Pilih per Dusun</div>
@@ -397,13 +429,18 @@
           </div>
         </div>
 
-        <!-- VIEW 4: REKAP STATISTIK -->
+        <!-- VIEW 4: REKAP STATISTIK (DENGAN DROPDOWN PILIH REKAP & PRINT LENGKAP) -->
         <div id="view-rekap" class="d-none">
-          <h4 class="fw-bold mb-3">Rekap Statistik Kependudukan</h4>
-          <div class="card p-2 mb-3 border-0 shadow-sm no-print">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
+            <h4 class="fw-bold mb-0">Rekap Statistik Kependudukan</h4>
+            <button class="btn btn-success btn-sm" onclick="window.print()">
+              <i class="bi bi-printer"></i> Cetak / Simpan PDF Rekap Ini
+            </button>
+          </div>
+          <div class="card p-3 mb-3 border-0 shadow-sm no-print">
             <div class="row g-2 align-items-center">
-              <div class="col-auto fw-semibold small text-muted ps-3">Filter berdasarkan Dusun:</div>
-              <div class="col-md-3 col-6">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted mb-1">Filter Dusun</label>
                 <select id="rekapFilterDusun" class="form-select form-select-sm" onchange="renderRekapStatistik()">
                   <option value="">Semua Dusun</option>
                   <option value="Dusun I">Dusun I</option>
@@ -411,29 +448,71 @@
                   <option value="Dusun III">Dusun III</option>
                 </select>
               </div>
-              <div class="col-auto small text-muted" id="rekapInfoTotal"></div>
+              <div class="col-md-5">
+                <label class="form-label small fw-semibold text-muted mb-1">Pilih Jenis Rekap (untuk dilihat / dicetak)</label>
+                <select id="rekapJenis" class="form-select form-select-sm" onchange="aturTampilanRekap()">
+                  <option value="semua">Tampilkan Semua Rekap</option>
+                  <option value="card-kk">Hanya Jumlah Kepala Keluarga (L/P)</option>
+                  <option value="card-dusun">Hanya Rekap per Dusun</option>
+                  <option value="card-agama">Hanya Rekap Agama</option>
+                  <option value="card-kawin">Hanya Rekap Status Perkawinan</option>
+                  <option value="card-goldarah">Hanya Rekap Golongan Darah</option>
+                  <option value="card-pendidikan">Hanya Rekap Pendidikan Terakhir</option>
+                  <option value="card-pekerjaan">Hanya Rekap Pekerjaan</option>
+                  <option value="card-usia">Hanya Rekap Usia Detail (0 Bulan – Tertua)</option>
+                </select>
+              </div>
+              <div class="col-md-3 small text-muted text-md-end pt-md-4" id="rekapInfoTotal"></div>
             </div>
           </div>
 
-          <div class="row g-3">
-            <!-- REKAP KEPALA KELUARGA LAKI-LAKI & PEREMPUAN -->
-            <div class="col-md-4">
+          <div class="row g-3" id="rekapGrid">
+            <div class="col-md-4 rekap-item" id="card-kk">
               <div class="card rekap-card">
                 <div class="card-header text-success">Jumlah Kepala Keluarga (L/P)</div>
                 <div class="card-body p-2" id="rekapKKGender"></div>
               </div>
             </div>
-            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap per Dusun</div><div class="card-body p-2" id="rekapDusun"></div></div></div>
-            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Agama</div><div class="card-body p-2" id="rekapAgama"></div></div></div>
-            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Status Perkawinan</div><div class="card-body p-2" id="rekapKawin"></div></div></div>
-            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Golongan Darah</div><div class="card-body p-2" id="rekapGolDarah"></div></div></div>
-            <div class="col-md-4"><div class="card rekap-card"><div class="card-header">Rekap Pendidikan Terakhir</div><div class="card-body p-2" id="rekapPendidikan"></div></div></div>
-            <div class="col-md-6"><div class="card rekap-card"><div class="card-header">Rekap Pekerjaan</div><div class="card-body p-2" id="rekapPekerjaan"></div></div></div>
-            <!-- REKAP USIA DETAIL 0 BULAN - TERTUA -->
-            <div class="col-md-6">
+            <div class="col-md-4 rekap-item" id="card-dusun">
+              <div class="card rekap-card">
+                <div class="card-header">Rekap per Dusun</div>
+                <div class="card-body p-2" id="rekapDusun"></div>
+              </div>
+            </div>
+            <div class="col-md-4 rekap-item" id="card-agama">
+              <div class="card rekap-card">
+                <div class="card-header">Rekap Agama</div>
+                <div class="card-body p-2" id="rekapAgama"></div>
+              </div>
+            </div>
+            <div class="col-md-4 rekap-item" id="card-kawin">
+              <div class="card rekap-card">
+                <div class="card-header">Rekap Status Perkawinan</div>
+                <div class="card-body p-2" id="rekapKawin"></div>
+              </div>
+            </div>
+            <div class="col-md-4 rekap-item" id="card-goldarah">
+              <div class="card rekap-card">
+                <div class="card-header">Rekap Golongan Darah</div>
+                <div class="card-body p-2" id="rekapGolDarah"></div>
+              </div>
+            </div>
+            <div class="col-md-4 rekap-item" id="card-pendidikan">
+              <div class="card rekap-card">
+                <div class="card-header">Rekap Pendidikan Terakhir</div>
+                <div class="card-body p-2" id="rekapPendidikan"></div>
+              </div>
+            </div>
+            <div class="col-md-12 rekap-item" id="card-pekerjaan">
+              <div class="card rekap-card">
+                <div class="card-header">Rekap Pekerjaan</div>
+                <div class="card-body p-2" id="rekapPekerjaan"></div>
+              </div>
+            </div>
+            <div class="col-md-12 rekap-item" id="card-usia">
               <div class="card rekap-card">
                 <div class="card-header text-primary">Rekap Usia Detail (0 Bulan – Tertua)</div>
-                <div class="card-body p-2" style="max-height: 420px; overflow-y: auto;" id="rekapUsiaDetail"></div>
+                <div class="card-body p-2" id="rekapUsiaDetail"></div>
               </div>
             </div>
           </div>
@@ -528,7 +607,34 @@
         const nav = document.getElementById('nav-' + m);
         if (nav) nav.classList.toggle('active', m === nama);
       });
+      const judulMap = {
+        dashboard: 'Dashboard Utama Kependudukan',
+        data: 'Data Induk Penduduk',
+        wp: 'Data Wajib Pilih',
+        rekap: 'Rekap Statistik Kependudukan'
+      };
+      document.getElementById('printJudul').innerText = judulMap[nama] || 'Laporan Data Kependudukan';
       document.getElementById('sidebar').classList.remove('show');
+    }
+
+    function aturTampilanRekap() {
+      const jenis = document.getElementById('rekapJenis').value;
+      document.querySelectorAll('.rekap-item').forEach(el => {
+        if (jenis === 'semua' || el.id === jenis) {
+          el.classList.remove('d-none');
+          if (jenis !== 'semua') {
+            el.classList.remove('col-md-4');
+            el.classList.add('col-md-12');
+          } else {
+            if (el.id !== 'card-usia' && el.id !== 'card-pekerjaan') {
+              el.classList.remove('col-md-12');
+              el.classList.add('col-md-4');
+            }
+          }
+        } else {
+          el.classList.add('d-none');
+        }
+      });
     }
 
     function bukaTambah() {
@@ -658,14 +764,13 @@
       const total = data.length;
       const laki = data.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('l')).length;
       const perm = data.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('p')).length;
-      const kkSet = new Set(data.map(d => (d['NOMOR KARTU KELUARGA'] || '').trim()).filter(Boolean));
       const kkList = data.filter(d => (d['STATUS DLM KK'] || '').toLowerCase().includes('kepala keluarga'));
       const kkL = kkList.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('l')).length;
       const kkP = kkList.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('p')).length;
       const wp = data.filter(isWajibPilih).length;
 
       document.getElementById('kpiTotal').innerText = total;
-      document.getElementById('kpiKK').innerText = kkSet.length;
+      document.getElementById('kpiKK').innerText = kkList.length;
       document.getElementById('kpiKKSub').innerText = `KK (L: ${kkL} / P: ${kkP})`;
       document.getElementById('kpiLP').innerText = `${laki} / ${perm}`;
       document.getElementById('kpiDup').innerText = dupNikSet.size;
@@ -733,9 +838,8 @@
     function renderRekapStatistik() {
       const selectedDusun = document.getElementById('rekapFilterDusun').value;
       const dataFiltered = selectedDusun ? allData.filter(d => (d['DUSUN'] || '').trim() === selectedDusun) : allData;
-      document.getElementById('rekapInfoTotal').innerText = selectedDusun ? `Menampilkan ${dataFiltered.length} jiwa di ${selectedDusun}` : `Menampilkan seluruh ${dataFiltered.length} jiwa`;
+      document.getElementById('rekapInfoTotal').innerText = selectedDusun ? `Menampilkan ${dataFiltered.length} jiwa (${selectedDusun})` : `Total: ${dataFiltered.length} jiwa`;
 
-      // 1. Rekap Kepala Keluarga Laki-laki & Perempuan
       const kkList = dataFiltered.filter(d => (d['STATUS DLM KK'] || '').toLowerCase().includes('kepala keluarga'));
       const kkL = kkList.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('l')).length;
       const kkP = kkList.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('p')).length;
@@ -747,7 +851,6 @@
         </table>
       `;
 
-      // 2. Rekap kategori lainnya
       document.getElementById('rekapDusun').innerHTML = buatTabelRekap(dataFiltered, 'DUSUN');
       document.getElementById('rekapAgama').innerHTML = buatTabelRekap(dataFiltered, 'AGAMA');
       document.getElementById('rekapKawin').innerHTML = buatTabelRekap(dataFiltered, 'STATUS PERKAWINAN');
@@ -755,7 +858,7 @@
       document.getElementById('rekapPendidikan').innerHTML = buatTabelRekap(dataFiltered, 'PENDIDIKAN TERAKHIR');
       document.getElementById('rekapPekerjaan').innerHTML = buatTabelRekap(dataFiltered, 'PEKERJAAN');
 
-      // 3. Rekap Usia Detail (0 bulan sampai usia tertua)
+      // Rekap Usia Detail (Grid rapi, tanpa scroll, terbaca semua saat di-print PDF)
       const usiaMap = {};
       dataFiltered.forEach(d => {
         const raw = (d['UMUR'] || '').toString().trim().toLowerCase();
@@ -764,12 +867,12 @@
 
         if (raw.includes('bulan')) {
           const bln = parseInt(raw.replace(/\D/g, ''), 10) || 0;
-          key = bln + ' bulan';
+          key = bln + ' bln';
           sortVal = bln / 100;
         } else if (raw !== '') {
           const thn = parseInt(raw.replace(/\D/g, ''), 10);
           if (!isNaN(thn)) {
-            key = thn + ' tahun';
+            key = thn + ' thn';
             sortVal = thn;
           }
         }
@@ -779,7 +882,7 @@
       const usiaSorted = Object.values(usiaMap).sort((a, b) => a.sortVal - b.sortVal);
       document.getElementById('rekapUsiaDetail').innerHTML = usiaSorted.length === 0
         ? '<div class="text-muted small p-2">Belum ada data.</div>'
-        : `<table class="table table-bordered table-sm rekap-table">${usiaSorted.map(u => `<tr><td>${u.label}</td><td class="text-end fw-semibold" style="width:90px;">${u.jml} jiwa</td></tr>`).join('')}</table>`;
+        : `<div class="usia-grid">${usiaSorted.map(u => `<div class="usia-item"><span>${u.label}</span><strong class="text-primary">${u.jml}</strong></div>`).join('')}</div>`;
     }
 
     function renderDaftarWajibPilih() {
