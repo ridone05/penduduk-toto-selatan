@@ -7,6 +7,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     body { background: #f4f6f9; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; }
     .wrapper { display: flex; min-height: 100vh; }
@@ -139,7 +140,7 @@
         font-size: 12px;
       }
       .rekap-card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; page-break-inside: avoid; margin-bottom: 10px; }
-.table-card { box-shadow: none !important; border: none !important; padding: 0 !important; break-inside: auto !important; page-break-inside: auto !important; }
+      .table-card { box-shadow: none !important; border: none !important; padding: 0 !important; break-inside: auto !important; page-break-inside: auto !important; }
       .card-body { max-height: none !important; overflow: visible !important; }
       .usia-grid { grid-template-columns: repeat(6, 1fr) !important; gap: 4px !important; }
       .usia-item { padding: 3px 6px !important; font-size: 10px !important; border: 1px solid #999 !important; background: #fff !important; }
@@ -193,6 +194,9 @@
         <i class="bi bi-person-plus"></i> Tambah Penduduk
       </a>
       <div class="sidebar-section">03. Lainnya</div>
+      <a class="sidebar-link" onclick="exportKeExcel()">
+        <i class="bi bi-file-earmark-excel"></i> Export Excel
+      </a>
       <a class="sidebar-link" onclick="window.print()">
         <i class="bi bi-printer"></i> Cetak / PDF F4
       </a>
@@ -210,6 +214,9 @@
           <span class="fw-semibold text-secondary">Kec. Kabila, Kab. Bone Bolango</span>
         </div>
         <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-outline-success btn-sm" onclick="exportKeExcel()">
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
+          </button>
           <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
             <i class="bi bi-printer"></i> Cetak / PDF
           </button>
@@ -1062,6 +1069,80 @@
       if (!confirm('Hapus data atas nama "' + nama + '"?')) return;
       const res = await callAPI('hapus', { id });
       if (res.status === 'success') loadData(); else alert('Gagal menghapus: ' + res.message);
+    }
+
+    function exportKeExcel() {
+      const menuAktif = !document.getElementById('view-data').classList.contains('d-none') ? 'data'
+        : !document.getElementById('view-wp').classList.contains('d-none') ? 'wp'
+        : !document.getElementById('view-rekap').classList.contains('d-none') ? 'rekap'
+        : 'dashboard';
+
+      const wb = XLSX.utils.book_new();
+      const tgl = new Date().toISOString().slice(0, 10);
+
+      if (menuAktif === 'wp') {
+        const q = (document.getElementById('searchWP').value || '').toLowerCase();
+        const dusun = document.getElementById('filterWPDusun').value;
+        const filtered = allData.filter(d =>
+          isWajibPilih(d) &&
+          (!dusun || (d['DUSUN'] || '').trim() === dusun) &&
+          (!q || (d['NAMA'] || '').toLowerCase().includes(q) || (d['NIK'] || '').toString().toLowerCase().includes(q))
+        );
+        const rows = filtered.map((d, i) => ({
+          'No': i + 1,
+          'Nama Lengkap': d['NAMA'] || '',
+          'NIK': String(d['NIK'] || ''),
+          'No. KK': String(d['NOMOR KARTU KELUARGA'] || ''),
+          'JK': d['JENIS KELAMIN'] || '',
+          'Umur': d['UMUR'] || '',
+          'Status Kawin': d['STATUS PERKAWINAN'] || '',
+          'Dusun': d['DUSUN'] || ''
+        }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, 'Wajib Pilih');
+        XLSX.writeFile(wb, `Wajib_Pilih_${dusun || 'Semua_Dusun'}_${tgl}.xlsx`);
+        return;
+      }
+
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const dusun = document.getElementById('filterDusun').value;
+      const ket = document.getElementById('filterKet').value;
+      const khusus = document.getElementById('filterKhusus').value;
+
+      const filtered = allData.filter(d => {
+        const nik = (d['NIK'] || '').toString().trim();
+        return (!dusun || d['DUSUN'] === dusun) &&
+          (!ket || (d['KET'] || '').toLowerCase() === ket.toLowerCase()) &&
+          (!khusus || (khusus === 'dup_nik' && dupNikSet.has(nik)) || (khusus === 'wajib_pilih' && isWajibPilih(d))) &&
+          (!q || (d['NAMA'] || '').toLowerCase().includes(q) || nik.toLowerCase().includes(q) || (d['NOMOR KARTU KELUARGA'] || '').toLowerCase().includes(q));
+      });
+
+      const rows = filtered.map((d, i) => ({
+        'No': i + 1,
+        'Dusun': d['DUSUN'] || '',
+        'No. Urut KK': d['NO URUT KK'] || '',
+        'No. KK': String(d['NOMOR KARTU KELUARGA'] || ''),
+        'NIK': String(d['NIK'] || ''),
+        'Nama': d['NAMA'] || '',
+        'JK': d['JENIS KELAMIN'] || '',
+        'Tempat Lahir': d['TEMPAT LAHIR'] || '',
+        'Tanggal Lahir': d['TANGGAL LAHIR'] || '',
+        'Umur': d['UMUR'] || '',
+        'Gol Darah': d['GOL DARAH'] || '',
+        'Agama': d['AGAMA'] || '',
+        'Pendidikan Terakhir': d['PENDIDIKAN TERAKHIR'] || '',
+        'Pekerjaan': d['PEKERJAAN'] || '',
+        'Status Perkawinan': d['STATUS PERKAWINAN'] || '',
+        'Status dlm KK': d['STATUS DLM KK'] || '',
+        'Nama Ayah': d['NAMA AYAH'] || '',
+        'Nama Ibu': d['NAMA IBU'] || '',
+        'Ket': d['KET'] || '',
+        'No Rumah': d['NO RUMAH'] || ''
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, 'Data Penduduk');
+      XLSX.writeFile(wb, `Data_Penduduk_${dusun || 'Semua_Dusun'}_${tgl}.xlsx`);
     }
   </script>
 </body>
