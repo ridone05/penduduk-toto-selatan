@@ -665,7 +665,7 @@
       const wp = data.filter(isWajibPilih).length;
 
       document.getElementById('kpiTotal').innerText = total;
-      document.getElementById('kpiKK').innerText = kkSet.size;
+      document.getElementById('kpiKK').innerText = kkSet.length;
       document.getElementById('kpiKKSub').innerText = `KK (L: ${kkL} / P: ${kkP})`;
       document.getElementById('kpiLP').innerText = `${laki} / ${perm}`;
       document.getElementById('kpiDup').innerText = dupNikSet.size;
