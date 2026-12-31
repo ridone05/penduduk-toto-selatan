@@ -574,10 +574,14 @@
             </div>
             <div class="col-md-4"><label class="form-label small">NO URUT KK</label><input type="text" id="inNoUrutKK" class="form-control form-control-sm"></div>
             <div class="col-md-4"><label class="form-label small">NO RUMAH</label><input type="text" id="inNoRumah" class="form-control form-control-sm"></div>
-            <div class="col-md-6"><label class="form-label small">NOMOR KARTU KELUARGA</label><input type="text" id="inNoKK" class="form-control form-control-sm" required></div>
+            <div class="col-md-6">
+              <label class="form-label small">NOMOR KARTU KELUARGA</label>
+              <input type="text" id="inNoKK" class="form-control form-control-sm" maxlength="16" required oninput="cekKKLive()">
+              <div id="kkWarn" class="small text-danger fw-semibold mt-1"></div>
+            </div>
             <div class="col-md-6">
               <label class="form-label small">NIK</label>
-              <input type="text" id="inNIK" class="form-control form-control-sm" required oninput="cekNikLive()">
+              <input type="text" id="inNIK" class="form-control form-control-sm" maxlength="16" required oninput="cekNikLive()">
               <div id="nikWarn" class="small text-danger fw-semibold mt-1"></div>
             </div>
             <div class="col-md-8"><label class="form-label small">NAMA</label><input type="text" id="inNama" class="form-control form-control-sm" required></div>
@@ -703,6 +707,7 @@
       document.getElementById('inGolDarah').value = '-';
       document.getElementById('inAgama').value = 'ISLAM';
       document.getElementById('inKet').value = 'Aktif';
+      document.getElementById('kkWarn').innerText = '';
       document.getElementById('nikWarn').innerText = '';
       new bootstrap.Modal(document.getElementById('modalTambah')).show();
     }
@@ -731,6 +736,7 @@
       document.getElementById('inKet').value = d['KET'] || 'Aktif';
       document.getElementById('inAyah').value = d['NAMA AYAH'] || '';
       document.getElementById('inIbu').value = d['NAMA IBU'] || '';
+      document.getElementById('kkWarn').innerText = '';
       document.getElementById('nikWarn').innerText = '';
       new bootstrap.Modal(document.getElementById('modalTambah')).show();
     }
@@ -1012,18 +1018,47 @@
       }).join('');
     }
 
+    function cekKKLive() {
+      const val = document.getElementById('inNoKK').value.trim();
+      const warn = document.getElementById('kkWarn');
+      if (!val) { warn.innerText = ''; return; }
+      if (!/^\d{16}$/.test(val)) {
+        warn.innerText = `No. KK harus tepat 16 angka (saat ini: ${val.length} karakter)`;
+      } else {
+        warn.innerText = '';
+      }
+    }
+
     function cekNikLive() {
       const nikInput = document.getElementById('inNIK').value.trim();
       const editId = document.getElementById('editId').value;
       const warn = document.getElementById('nikWarn');
+      if (!nikInput) { warn.innerText = ''; return; }
+
+      if (!/^\d{16}$/.test(nikInput)) {
+        warn.innerText = `NIK harus tepat 16 angka (saat ini: ${nikInput.length} karakter)`;
+        return;
+      }
+
       const existing = allData.find(d => (d['NIK'] || '').toString().trim() === nikInput && String(d['ID']) !== String(editId));
-      warn.innerText = (nikInput && existing) ? ('NIK sudah terdaftar atas nama: ' + (existing['NAMA'] || '-')) : '';
+      warn.innerText = existing ? ('NIK sudah terdaftar atas nama: ' + (existing['NAMA'] || '-')) : '';
     }
 
     async function simpanData(e) {
       e.preventDefault();
       const editId = document.getElementById('editId').value;
+      const kkInput = document.getElementById('inNoKK').value.trim();
       const nikInput = document.getElementById('inNIK').value.trim();
+
+      if (!/^\d{16}$/.test(kkInput)) {
+        alert('Gagal: Nomor Kartu Keluarga harus tepat 16 angka!');
+        return;
+      }
+      if (!/^\d{16}$/.test(nikInput)) {
+        alert('Gagal: NIK harus tepat 16 angka!');
+        return;
+      }
+
       const existing = allData.find(d => (d['NIK'] || '').toString().trim() === nikInput && String(d['ID']) !== String(editId));
       if (existing) { alert('Gagal: NIK ' + nikInput + ' sudah terdaftar atas nama ' + (existing['NAMA'] || '-') + '!'); return; }
 
@@ -1031,7 +1066,7 @@
       const data = {
         'DUSUN': document.getElementById('inDusun').value,
         'NO URUT KK': document.getElementById('inNoUrutKK').value,
-        'NOMOR KARTU KELUARGA': document.getElementById('inNoKK').value,
+        'NOMOR KARTU KELUARGA': kkInput,
         'NIK': nikInput,
         'NAMA': document.getElementById('inNama').value,
         'JENIS KELAMIN': document.getElementById('inJK').value,
@@ -1058,6 +1093,7 @@
         bootstrap.Modal.getInstance(document.getElementById('modalTambah')).hide();
         e.target.reset();
         document.getElementById('editId').value = '';
+        document.getElementById('kkWarn').innerText = '';
         document.getElementById('nikWarn').innerText = '';
         loadData();
       } else {
