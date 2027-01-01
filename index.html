@@ -113,7 +113,12 @@
       align-items: center;
       font-size: 12px;
       background: #fafbfc;
+      cursor: pointer;
+      transition: all 0.15s;
     }
+    .usia-item:hover { background: #e7f1ff; border-color: #0d6efd; }
+    .usia-item.active { background: #0d6efd !important; color: #fff !important; border-color: #0d6efd !important; }
+    .usia-item.active strong { color: #fff !important; }
     .dup-row { background-color: #fff3cd !important; }
     .print-header { display: none; }
     .print-footer { display: none; }
@@ -143,7 +148,8 @@
       .table-card { box-shadow: none !important; border: none !important; padding: 0 !important; break-inside: auto !important; page-break-inside: auto !important; }
       .card-body { max-height: none !important; overflow: visible !important; }
       .usia-grid { grid-template-columns: repeat(6, 1fr) !important; gap: 4px !important; }
-      .usia-item { padding: 3px 6px !important; font-size: 10px !important; border: 1px solid #999 !important; background: #fff !important; }
+      .usia-item { padding: 3px 6px !important; font-size: 10px !important; border: 1px solid #999 !important; background: #fff !important; color: #000 !important; }
+      .usia-item.active strong { color: #000 !important; }
       @page { size: 215mm 330mm landscape; margin: 10mm; }
     }
   </style>
@@ -532,8 +538,16 @@
             </div>
             <div class="col-md-12 rekap-item" id="card-usia">
               <div class="card rekap-card">
-                <div class="card-header text-primary">Rekap Usia Detail (0 Bulan – Tertua)</div>
-                <div class="card-body p-2" id="rekapUsiaDetail"></div>
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <span class="text-primary">Rekap Usia Detail (0 Bulan – Tertua)</span>
+                  <select id="filterUmurRekap" class="form-select form-select-sm no-print" style="width: auto; min-width: 190px;" onchange="tampilkanDaftarByUmur(this.value)">
+                    <option value="">-- Pilih Umur (Tampilkan Nama) --</option>
+                  </select>
+                </div>
+                <div class="card-body p-2">
+                  <div id="rekapUsiaDetail"></div>
+                  <div id="daftarPendudukByUmur" class="mt-3"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -900,6 +914,19 @@
       return `<table class="table table-bordered table-sm rekap-table">${sorted.map(([l, j]) => `<tr><td>${l}</td><td class="text-end fw-semibold" style="width:70px;">${j}</td></tr>`).join('')}</table>`;
     }
 
+    function formatLabelUmur(rawVal) {
+      const raw = (rawVal || '').toString().trim().toLowerCase();
+      if (raw.includes('bulan')) {
+        const bln = parseInt(raw.replace(/\D/g, ''), 10) || 0;
+        return bln + ' bln';
+      }
+      if (raw !== '') {
+        const thn = parseInt(raw.replace(/\D/g, ''), 10);
+        if (!isNaN(thn)) return thn + ' thn';
+      }
+      return '(KOSONG)';
+    }
+
     function renderRekapStatistik() {
       const selectedDusun = document.getElementById('rekapFilterDusun').value;
       const dataFiltered = selectedDusun ? allData.filter(d => (d['DUSUN'] || '').trim() === selectedDusun) : allData;
@@ -946,7 +973,71 @@
       const usiaSorted = Object.values(usiaMap).sort((a, b) => a.sortVal - b.sortVal);
       document.getElementById('rekapUsiaDetail').innerHTML = usiaSorted.length === 0
         ? '<div class="text-muted small p-2">Belum ada data.</div>'
-        : `<div class="usia-grid">${usiaSorted.map(u => `<div class="usia-item"><span>${u.label}</span><strong class="text-primary">${u.jml}</strong></div>`).join('')}</div>`;
+        : `<div class="usia-grid">${usiaSorted.map(u => `<div class="usia-item" data-umur="${u.label}" onclick="tampilkanDaftarByUmur('${u.label}')"><span>${u.label}</span><strong class="text-primary">${u.jml}</strong></div>`).join('')}</div>`;
+
+      const selectUmur = document.getElementById('filterUmurRekap');
+      const prevUmur = selectUmur.value;
+      selectUmur.innerHTML = `<option value="">-- Pilih Umur (Tampilkan Nama) --</option>` +
+        usiaSorted.map(u => `<option value="${u.label}">${u.label} (${u.jml} jiwa)</option>`).join('');
+      if (usiaSorted.some(u => u.label === prevUmur)) {
+        selectUmur.value = prevUmur;
+        tampilkanDaftarByUmur(prevUmur);
+      } else {
+        document.getElementById('daftarPendudukByUmur').innerHTML = '';
+      }
+    }
+
+    function tampilkanDaftarByUmur(labelUmur) {
+      document.getElementById('filterUmurRekap').value = labelUmur || '';
+      document.querySelectorAll('#rekapUsiaDetail .usia-item').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-umur') === labelUmur);
+      });
+
+      const box = document.getElementById('daftarPendudukByUmur');
+      if (!labelUmur) { box.innerHTML = ''; return; }
+
+      const selectedDusun = document.getElementById('rekapFilterDusun').value;
+      const hasil = allData.filter(d =>
+        (!selectedDusun || (d['DUSUN'] || '').trim() === selectedDusun) &&
+        formatLabelUmur(d['UMUR']) === labelUmur
+      );
+
+      box.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold text-success mb-0">Daftar Penduduk Usia ${labelUmur} ${selectedDusun ? '(' + selectedDusun + ')' : '(Semua Dusun)'} — ${hasil.length} jiwa</h6>
+          <button class="btn btn-outline-secondary btn-sm py-0 no-print" onclick="tampilkanDaftarByUmur('')">Tutup</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped table-sm rekap-table align-middle mb-0">
+            <thead class="table-dark text-center">
+              <tr>
+                <th style="width:45px;">No</th>
+                <th>Nama Lengkap</th>
+                <th>NIK</th>
+                <th>JK</th>
+                <th>TTL</th>
+                <th>Umur</th>
+                <th>Dusun</th>
+                <th>Status dlm KK</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${hasil.map((d, i) => `
+                <tr>
+                  <td class="text-center">${i + 1}</td>
+                  <td>${d['NAMA'] || ''}</td>
+                  <td>${d['NIK'] || ''}</td>
+                  <td class="text-center">${d['JENIS KELAMIN'] || ''}</td>
+                  <td>${d['TEMPAT LAHIR'] || ''}, ${d['TANGGAL LAHIR'] || ''}</td>
+                  <td class="text-center">${d['UMUR'] || ''}</td>
+                  <td>${d['DUSUN'] || ''}</td>
+                  <td>${d['STATUS DLM KK'] || ''}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     function renderDaftarWajibPilih() {
