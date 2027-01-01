@@ -150,6 +150,11 @@
       .usia-grid { grid-template-columns: repeat(6, 1fr) !important; gap: 4px !important; }
       .usia-item { padding: 3px 6px !important; font-size: 10px !important; border: 1px solid #999 !important; background: #fff !important; color: #000 !important; }
       .usia-item.active strong { color: #000 !important; }
+      /* Mode cetak khusus daftar umur */
+      body.print-only-umur #rekapGrid .rekap-item:not(#card-usia) { display: none !important; }
+      body.print-only-umur #card-usia .card-header { display: none !important; }
+      body.print-only-umur #rekapUsiaDetail { display: none !important; }
+      body.print-only-umur #card-usia .rekap-card { border: none !important; padding: 0 !important; break-inside: auto !important; page-break-inside: auto !important; }
       @page { size: 215mm 330mm landscape; margin: 10mm; }
     }
   </style>
@@ -1005,7 +1010,12 @@
       box.innerHTML = `
         <div class="d-flex justify-content-between align-items-center mb-2">
           <h6 class="fw-bold text-success mb-0">Daftar Penduduk Usia ${labelUmur} ${selectedDusun ? '(' + selectedDusun + ')' : '(Semua Dusun)'} — ${hasil.length} jiwa</h6>
-          <button class="btn btn-outline-secondary btn-sm py-0 no-print" onclick="tampilkanDaftarByUmur('')">Tutup</button>
+          <div class="d-flex gap-1 no-print">
+            <button class="btn btn-success btn-sm py-0" onclick="cetakDaftarUmur()">
+              <i class="bi bi-printer"></i> Cetak Daftar Ini
+            </button>
+            <button class="btn btn-outline-secondary btn-sm py-0" onclick="tampilkanDaftarByUmur('')">Tutup</button>
+          </div>
         </div>
         <div class="table-responsive">
           <table class="table table-bordered table-striped table-sm rekap-table align-middle mb-0">
@@ -1038,6 +1048,14 @@
           </table>
         </div>
       `;
+    }
+
+    function cetakDaftarUmur() {
+      document.body.classList.add('print-only-umur');
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('print-only-umur');
+      }, 500);
     }
 
     function renderDaftarWajibPilih() {
