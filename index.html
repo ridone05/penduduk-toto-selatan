@@ -436,7 +436,7 @@
               <div class="col-md-5">
                 <input type="text" id="searchWP" class="form-control form-control-sm" placeholder="Cari Nama atau NIK Wajib Pilih..." oninput="renderDaftarWajibPilih()">
               </div>
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <select id="filterWPDusun" class="form-select form-select-sm" onchange="renderDaftarWajibPilih()">
                   <option value="">Semua Dusun</option>
                   <option value="Dusun I">Dusun I</option>
@@ -444,7 +444,13 @@
                   <option value="Dusun III">Dusun III</option>
                 </select>
               </div>
-              <div class="col-md-3 small text-muted text-md-end" id="wpInfoTotal"></div>
+              <div class="col-md-4 d-flex justify-content-md-end align-items-center gap-3 flex-wrap">
+                <div class="form-check form-switch mb-0 no-print">
+                  <input class="form-check-input" type="checkbox" id="toggleMaskNIK" onchange="renderDaftarWajibPilih()">
+                  <label class="form-check-label small fw-semibold" for="toggleMaskNIK">Samarkan NIK (TPS)</label>
+                </div>
+                <span class="small text-muted" id="wpInfoTotal"></span>
+              </div>
             </div>
           </div>
           <div class="card table-card p-3">
@@ -786,6 +792,18 @@
       return parseUmurAngka(d) >= 17 || status === 'KAWIN' || status.includes('CERAI');
     }
 
+    function isKepalaKeluarga(d) {
+      const s = (d['STATUS DLM KK'] || '').toString().trim().toLowerCase();
+      return s.includes('kepala') || s === 'kk' || s.includes('kep.');
+    }
+
+    function samarkanNIK(nik) {
+      const s = (nik || '').toString().trim();
+      if (s.length < 8) return s;
+      // Format standar: tampilkan 6 digit awal + ****** + 2 digit akhir
+      return s.slice(0, 6) + '*'.repeat(s.length - 8) + s.slice(-2);
+    }
+
     async function callAPI(action, data = {}) {
       const res = await fetch(API_URL, {
         method: "POST",
@@ -848,7 +866,7 @@
       const total = data.length;
       const laki = data.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('l')).length;
       const perm = data.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('p')).length;
-      const kkList = data.filter(d => (d['STATUS DLM KK'] || '').toLowerCase().includes('kepala keluarga'));
+      const kkList = data.filter(isKepalaKeluarga);
       const kkL = kkList.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('l')).length;
       const kkP = kkList.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('p')).length;
       const wp = data.filter(isWajibPilih).length;
@@ -937,7 +955,7 @@
       const dataFiltered = selectedDusun ? allData.filter(d => (d['DUSUN'] || '').trim() === selectedDusun) : allData;
       document.getElementById('rekapInfoTotal').innerText = selectedDusun ? `Menampilkan ${dataFiltered.length} jiwa (${selectedDusun})` : `Total: ${dataFiltered.length} jiwa`;
 
-      const kkList = dataFiltered.filter(d => (d['STATUS DLM KK'] || '').toLowerCase().includes('kepala keluarga'));
+      const kkList = dataFiltered.filter(isKepalaKeluarga);
       const kkL = kkList.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('l')).length;
       const kkP = kkList.filter(d => (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('p')).length;
       document.getElementById('rekapKKGender').innerHTML = `
@@ -1061,6 +1079,7 @@
     function renderDaftarWajibPilih() {
       const q = (document.getElementById('searchWP').value || '').toLowerCase();
       const selectedDusun = document.getElementById('filterWPDusun').value;
+      const maskOn = document.getElementById('toggleMaskNIK') && document.getElementById('toggleMaskNIK').checked;
 
       const dusunList = selectedDusun ? [selectedDusun] : ['Dusun I', 'Dusun II', 'Dusun III'];
       let totalWPL = 0, totalWPP = 0;
@@ -1085,7 +1104,7 @@
         tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">Tidak ada data wajib pilih.</td></tr>';
         return;
       }
-      tbody.innerHTML = filtered.map((d, i) => `<tr><td class="text-center">${i + 1}</td><td>${d['NAMA'] || ''}</td><td>${d['NIK'] || ''}</td><td class="text-center">${d['JENIS KELAMIN'] || ''}</td><td class="text-center">${d['UMUR'] || ''}</td><td>${d['STATUS PERKAWINAN'] || ''}</td><td>${d['DUSUN'] || ''}</td></tr>`).join('');
+      tbody.innerHTML = filtered.map((d, i) => `<tr><td class="text-center">${i + 1}</td><td>${d['NAMA'] || ''}</td><td>${maskOn ? samarkanNIK(d['NIK']) : (d['NIK'] || '')}</td><td class="text-center">${d['JENIS KELAMIN'] || ''}</td><td class="text-center">${d['UMUR'] || ''}</td><td>${d['STATUS PERKAWINAN'] || ''}</td><td>${d['DUSUN'] || ''}</td></tr>`).join('');
     }
 
     function renderTable() {
@@ -1228,6 +1247,7 @@
       if (menuAktif === 'wp') {
         const q = (document.getElementById('searchWP').value || '').toLowerCase();
         const dusun = document.getElementById('filterWPDusun').value;
+        const maskOn = document.getElementById('toggleMaskNIK') && document.getElementById('toggleMaskNIK').checked;
         const filtered = allData.filter(d =>
           isWajibPilih(d) &&
           (!dusun || (d['DUSUN'] || '').trim() === dusun) &&
@@ -1236,7 +1256,7 @@
         const rows = filtered.map((d, i) => ({
           'No': i + 1,
           'Nama Lengkap': d['NAMA'] || '',
-          'NIK': String(d['NIK'] || ''),
+          'NIK': maskOn ? samarkanNIK(d['NIK']) : String(d['NIK'] || ''),
           'No. KK': String(d['NOMOR KARTU KELUARGA'] || ''),
           'JK': d['JENIS KELAMIN'] || '',
           'Umur': d['UMUR'] || '',
