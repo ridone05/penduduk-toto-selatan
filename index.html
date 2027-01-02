@@ -417,7 +417,7 @@
         <!-- VIEW 3: DATA WAJIB PILIH (DPT) -->
         <div id="view-wp" class="d-none">
           <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
-            <h4 class="fw-bold mb-0">Daftar Pemilih Tetap (DPT)</h4>
+            <h4 class="fw-bold mb-0">Data Wajib Pilih / Daftar Pemilih Tetap (DPT)</h4>
             <div class="d-flex gap-2">
               <button class="btn btn-success btn-sm" onclick="window.print()">
                 <i class="bi bi-printer"></i> Cetak / PDF DPT
@@ -442,7 +442,7 @@
 
           <div class="card table-card p-3 mb-3 no-print">
             <div class="row g-2 align-items-center">
-              <div class="col-md-3">
+              <div class="col-md-4">
                 <input type="text" id="searchWP" class="form-control form-control-sm" placeholder="Cari Nama / NIK / KK..." oninput="renderDaftarWajibPilih()">
               </div>
               <div class="col-md-3">
@@ -453,18 +453,7 @@
                   <option value="Dusun III">Dusun III</option>
                 </select>
               </div>
-              <div class="col-md-3">
-                <select id="pilihTPS" class="form-select form-select-sm" onchange="renderDaftarWajibPilih()">
-                  <option value="TPS 01 / Dusun I">TPS 01 / Dusun I</option>
-                  <option value="TPS 02 / Dusun II">TPS 02 / Dusun II</option>
-                  <option value="TPS 03 / Dusun III">TPS 03 / Dusun III</option>
-                  <option value="TPS 01">TPS 01</option>
-                  <option value="TPS 02">TPS 02</option>
-                  <option value="TPS 03">TPS 03</option>
-                  <option value="TPS 04">TPS 04</option>
-                </select>
-              </div>
-              <div class="col-md-3 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+              <div class="col-md-5 d-flex justify-content-md-end align-items-center gap-3 flex-wrap">
                 <div class="form-check form-switch mb-0">
                   <input class="form-check-input" type="checkbox" id="toggleMaskNIK" checked onchange="renderDaftarWajibPilih()">
                   <label class="form-check-label small fw-semibold" for="toggleMaskNIK">Samarkan KK & NIK</label>
@@ -477,10 +466,9 @@
           <div class="card table-card p-3">
             <!-- KOP DPT (Tampil di layar & saat dicetak) -->
             <div class="text-center mb-3 pb-2 border-bottom border-dark">
+              <div class="fw-bold fs-6">DATA WAJIB PILIH</div>
               <div class="fw-bold fs-6">DAFTAR PEMILIH TETAP (DPT)</div>
-              <div class="fw-bold fs-6">PEMILIHAN KEPALA DESA TOTO SELATAN</div>
-              <div class="fw-bold">TAHUN 2027</div>
-              <div class="fw-semibold mt-1" id="dptKopTPS">TPS: TPS 01 / Dusun I</div>
+              <div class="fw-semibold mt-1" id="dptKopDusun">SEMUA DUSUN</div>
             </div>
 
             <div class="table-responsive">
@@ -1119,12 +1107,11 @@
     function renderDaftarWajibPilih() {
       const q = (document.getElementById('searchWP').value || '').toLowerCase();
       const selectedDusun = document.getElementById('filterWPDusun').value;
-      const selectedTPS = document.getElementById('pilihTPS') ? document.getElementById('pilihTPS').value : 'TPS 01 / Dusun I';
       const maskOn = document.getElementById('toggleMaskNIK') && document.getElementById('toggleMaskNIK').checked;
 
-      // Update KOP TPS
-      const kopTPS = document.getElementById('dptKopTPS');
-      if (kopTPS) kopTPS.innerText = 'TPS: ' + selectedTPS;
+      // Update KOP Dusun
+      const kopDusun = document.getElementById('dptKopDusun');
+      if (kopDusun) kopDusun.innerText = selectedDusun ? selectedDusun.toUpperCase() : 'SEMUA DUSUN';
 
       const dusunList = selectedDusun ? [selectedDusun] : ['Dusun I', 'Dusun II', 'Dusun III'];
       let totalWPL = 0, totalWPP = 0;
@@ -1310,7 +1297,6 @@
       if (menuAktif === 'wp') {
         const q = (document.getElementById('searchWP').value || '').toLowerCase();
         const dusun = document.getElementById('filterWPDusun').value;
-        const selectedTPS = document.getElementById('pilihTPS') ? document.getElementById('pilihTPS').value : 'TPS 01';
         const maskOn = document.getElementById('toggleMaskNIK') && document.getElementById('toggleMaskNIK').checked;
         const filtered = allData.filter(d =>
           isWajibPilih(d) &&
@@ -1334,7 +1320,7 @@
         });
         const ws = XLSX.utils.json_to_sheet(rows);
         XLSX.utils.book_append_sheet(wb, ws, 'DPT');
-        XLSX.writeFile(wb, `DPT_${selectedTPS.replace(/[^a-zA-Z0-9]/g, '_')}_${tgl}.xlsx`);
+        XLSX.writeFile(wb, `DPT_${(dusun || 'Semua_Dusun').replace(/\s+/g, '_')}_${tgl}.xlsx`);
         return;
       }
 
