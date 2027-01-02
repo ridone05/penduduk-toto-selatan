@@ -199,7 +199,7 @@
         <i class="bi bi-people"></i> Data Induk Penduduk
       </a>
       <a class="sidebar-link" id="nav-wp" onclick="bukaMenu('wp')">
-        <i class="bi bi-check2-square"></i> Data Wajib Pilih
+        <i class="bi bi-check2-square"></i> Data Wajib Pilih (DPT)
       </a>
       <a class="sidebar-link" onclick="bukaTambah()">
         <i class="bi bi-person-plus"></i> Tambah Penduduk
@@ -240,7 +240,7 @@
 
       <div class="container-fluid p-3 p-md-4">
 
-        <!-- KOP KHUSUS PRINT / PDF -->
+        <!-- KOP KHUSUS PRINT / PDF (Disembunyikan otomatis saat mencetak DPT) -->
         <div class="print-header">
           <h5 class="fw-bold mb-0">PEMERINTAH DESA TOTO SELATAN</h5>
           <div class="small">Kecamatan Kabila, Kabupaten Bone Bolango, Provinsi Gorontalo</div>
@@ -414,13 +414,21 @@
           </div>
         </div>
 
-        <!-- VIEW 3: DATA WAJIB PILIH -->
+        <!-- VIEW 3: DATA WAJIB PILIH (DPT) -->
         <div id="view-wp" class="d-none">
           <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
-            <h4 class="fw-bold mb-0">Data Wajib Pilih (17+ / Sudah Kawin)</h4>
-            <button class="btn btn-outline-primary btn-sm" onclick="loadData()"><i class="bi bi-arrow-clockwise"></i> Refresh Data</button>
+            <h4 class="fw-bold mb-0">Daftar Pemilih Tetap (DPT)</h4>
+            <div class="d-flex gap-2">
+              <button class="btn btn-success btn-sm" onclick="window.print()">
+                <i class="bi bi-printer"></i> Cetak / PDF DPT
+              </button>
+              <button class="btn btn-outline-primary btn-sm" onclick="loadData()">
+                <i class="bi bi-arrow-clockwise"></i> Refresh Data
+              </button>
+            </div>
           </div>
-          <div class="card rekap-card mb-3">
+
+          <div class="card rekap-card mb-3 no-print">
             <div class="card-header text-success">Ringkasan Jumlah Wajib Pilih per Dusun</div>
             <div class="card-body p-2">
               <table class="table table-bordered table-sm rekap-table text-center align-middle">
@@ -431,10 +439,11 @@
               </table>
             </div>
           </div>
+
           <div class="card table-card p-3 mb-3 no-print">
             <div class="row g-2 align-items-center">
-              <div class="col-md-5">
-                <input type="text" id="searchWP" class="form-control form-control-sm" placeholder="Cari Nama atau NIK Wajib Pilih..." oninput="renderDaftarWajibPilih()">
+              <div class="col-md-3">
+                <input type="text" id="searchWP" class="form-control form-control-sm" placeholder="Cari Nama / NIK / KK..." oninput="renderDaftarWajibPilih()">
               </div>
               <div class="col-md-3">
                 <select id="filterWPDusun" class="form-select form-select-sm" onchange="renderDaftarWajibPilih()">
@@ -444,21 +453,48 @@
                   <option value="Dusun III">Dusun III</option>
                 </select>
               </div>
-              <div class="col-md-4 d-flex justify-content-md-end align-items-center gap-3 flex-wrap">
-                <div class="form-check form-switch mb-0 no-print">
-                  <input class="form-check-input" type="checkbox" id="toggleMaskNIK" onchange="renderDaftarWajibPilih()">
-                  <label class="form-check-label small fw-semibold" for="toggleMaskNIK">Samarkan NIK (TPS)</label>
+              <div class="col-md-3">
+                <select id="pilihTPS" class="form-select form-select-sm" onchange="renderDaftarWajibPilih()">
+                  <option value="TPS 01 / Dusun I">TPS 01 / Dusun I</option>
+                  <option value="TPS 02 / Dusun II">TPS 02 / Dusun II</option>
+                  <option value="TPS 03 / Dusun III">TPS 03 / Dusun III</option>
+                  <option value="TPS 01">TPS 01</option>
+                  <option value="TPS 02">TPS 02</option>
+                  <option value="TPS 03">TPS 03</option>
+                  <option value="TPS 04">TPS 04</option>
+                </select>
+              </div>
+              <div class="col-md-3 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="toggleMaskNIK" checked onchange="renderDaftarWajibPilih()">
+                  <label class="form-check-label small fw-semibold" for="toggleMaskNIK">Samarkan KK & NIK</label>
                 </div>
                 <span class="small text-muted" id="wpInfoTotal"></span>
               </div>
             </div>
           </div>
+
           <div class="card table-card p-3">
+            <!-- KOP DPT (Tampil di layar & saat dicetak) -->
+            <div class="text-center mb-3 pb-2 border-bottom border-dark">
+              <div class="fw-bold fs-6">DAFTAR PEMILIH TETAP (DPT)</div>
+              <div class="fw-bold fs-6">PEMILIHAN KEPALA DESA TOTO SELATAN</div>
+              <div class="fw-bold">TAHUN 2027</div>
+              <div class="fw-semibold mt-1" id="dptKopTPS">TPS: TPS 01 / Dusun I</div>
+            </div>
+
             <div class="table-responsive">
               <table class="table table-bordered table-striped table-sm rekap-table align-middle mb-0">
                 <thead class="table-dark text-center">
                   <tr>
-                    <th style="width:45px;">No</th><th>Nama Lengkap</th><th>NIK</th><th>JK</th><th>Umur</th><th>Status Kawin</th><th>Dusun</th>
+                    <th style="width:45px;">No.</th>
+                    <th>No. KK</th>
+                    <th>NIK</th>
+                    <th>Nama Lengkap</th>
+                    <th style="width:45px;">L/P</th>
+                    <th>Tanggal Lahir / Usia</th>
+                    <th>Alamat (Dusun)</th>
+                    <th style="width:55px;">Ket.</th>
                   </tr>
                 </thead>
                 <tbody id="daftarWajibPilihBody"></tbody>
@@ -702,6 +738,11 @@
         rekap: 'Rekap Statistik Kependudukan'
       };
       document.getElementById('printJudul').innerText = judulMap[nama] || 'Laporan Data Kependudukan';
+
+      // Sembunyikan kop umum saat mencetak DPT agar tidak double kop
+      const printHeader = document.querySelector('.print-header');
+      if (printHeader) printHeader.style.display = (nama === 'wp') ? 'none' : '';
+
       document.getElementById('sidebar').classList.remove('show');
     }
 
@@ -799,9 +840,8 @@
 
     function samarkanNIK(nik) {
       const s = (nik || '').toString().trim();
-      if (s.length < 8) return s;
-      // Format standar: tampilkan 6 digit awal + ****** + 2 digit akhir
-      return s.slice(0, 6) + '*'.repeat(s.length - 8) + s.slice(-2);
+      if (s.length <= 6) return s;
+      return s.slice(0, 6) + 'x'.repeat(s.length - 6);
     }
 
     async function callAPI(action, data = {}) {
@@ -1079,7 +1119,12 @@
     function renderDaftarWajibPilih() {
       const q = (document.getElementById('searchWP').value || '').toLowerCase();
       const selectedDusun = document.getElementById('filterWPDusun').value;
+      const selectedTPS = document.getElementById('pilihTPS') ? document.getElementById('pilihTPS').value : 'TPS 01 / Dusun I';
       const maskOn = document.getElementById('toggleMaskNIK') && document.getElementById('toggleMaskNIK').checked;
+
+      // Update KOP TPS
+      const kopTPS = document.getElementById('dptKopTPS');
+      if (kopTPS) kopTPS.innerText = 'TPS: ' + selectedTPS;
 
       const dusunList = selectedDusun ? [selectedDusun] : ['Dusun I', 'Dusun II', 'Dusun III'];
       let totalWPL = 0, totalWPP = 0;
@@ -1095,16 +1140,34 @@
       const filtered = allData.filter(d =>
         isWajibPilih(d) &&
         (!selectedDusun || (d['DUSUN'] || '').trim() === selectedDusun) &&
-        (!q || (d['NAMA'] || '').toLowerCase().includes(q) || (d['NIK'] || '').toString().toLowerCase().includes(q))
+        (!q || (d['NAMA'] || '').toLowerCase().includes(q) || (d['NIK'] || '').toString().toLowerCase().includes(q) || (d['NOMOR KARTU KELUARGA'] || '').toString().toLowerCase().includes(q))
       );
 
-      document.getElementById('wpInfoTotal').innerText = `Total tampil: ${filtered.length} jiwa`;
+      document.getElementById('wpInfoTotal').innerText = `Total: ${filtered.length} jiwa`;
       const tbody = document.getElementById('daftarWajibPilihBody');
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">Tidak ada data wajib pilih.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-3 text-muted">Tidak ada data wajib pilih.</td></tr>';
         return;
       }
-      tbody.innerHTML = filtered.map((d, i) => `<tr><td class="text-center">${i + 1}</td><td>${d['NAMA'] || ''}</td><td>${maskOn ? samarkanNIK(d['NIK']) : (d['NIK'] || '')}</td><td class="text-center">${d['JENIS KELAMIN'] || ''}</td><td class="text-center">${d['UMUR'] || ''}</td><td>${d['STATUS PERKAWINAN'] || ''}</td><td>${d['DUSUN'] || ''}</td></tr>`).join('');
+
+      tbody.innerHTML = filtered.map((d, i) => {
+        const kk = maskOn ? samarkanNIK(d['NOMOR KARTU KELUARGA']) : (d['NOMOR KARTU KELUARGA'] || '');
+        const nik = maskOn ? samarkanNIK(d['NIK']) : (d['NIK'] || '');
+        const lp = (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('p') ? 'P' : 'L';
+        const tglLahir = (d['TANGGAL LAHIR'] || '').replace(/\//g, '-');
+        const umurAngka = parseUmurAngka(d);
+        const tglUsia = tglLahir ? `${tglLahir} (${umurAngka} th)` : `${umurAngka} th`;
+        return `<tr>
+          <td class="text-center">${i + 1}</td>
+          <td>${kk}</td>
+          <td>${nik}</td>
+          <td>${d['NAMA'] || ''}</td>
+          <td class="text-center">${lp}</td>
+          <td>${tglUsia}</td>
+          <td>${d['DUSUN'] || ''}</td>
+          <td class="text-center">-</td>
+        </tr>`;
+      }).join('');
     }
 
     function renderTable() {
@@ -1247,25 +1310,31 @@
       if (menuAktif === 'wp') {
         const q = (document.getElementById('searchWP').value || '').toLowerCase();
         const dusun = document.getElementById('filterWPDusun').value;
+        const selectedTPS = document.getElementById('pilihTPS') ? document.getElementById('pilihTPS').value : 'TPS 01';
         const maskOn = document.getElementById('toggleMaskNIK') && document.getElementById('toggleMaskNIK').checked;
         const filtered = allData.filter(d =>
           isWajibPilih(d) &&
           (!dusun || (d['DUSUN'] || '').trim() === dusun) &&
-          (!q || (d['NAMA'] || '').toLowerCase().includes(q) || (d['NIK'] || '').toString().toLowerCase().includes(q))
+          (!q || (d['NAMA'] || '').toLowerCase().includes(q) || (d['NIK'] || '').toString().toLowerCase().includes(q) || (d['NOMOR KARTU KELUARGA'] || '').toString().toLowerCase().includes(q))
         );
-        const rows = filtered.map((d, i) => ({
-          'No': i + 1,
-          'Nama Lengkap': d['NAMA'] || '',
-          'NIK': maskOn ? samarkanNIK(d['NIK']) : String(d['NIK'] || ''),
-          'No. KK': String(d['NOMOR KARTU KELUARGA'] || ''),
-          'JK': d['JENIS KELAMIN'] || '',
-          'Umur': d['UMUR'] || '',
-          'Status Kawin': d['STATUS PERKAWINAN'] || '',
-          'Dusun': d['DUSUN'] || ''
-        }));
+        const rows = filtered.map((d, i) => {
+          const lp = (d['JENIS KELAMIN'] || '').toLowerCase().startsWith('p') ? 'P' : 'L';
+          const tglLahir = (d['TANGGAL LAHIR'] || '').replace(/\//g, '-');
+          const umurAngka = parseUmurAngka(d);
+          return {
+            'No.': i + 1,
+            'No. KK': maskOn ? samarkanNIK(d['NOMOR KARTU KELUARGA']) : String(d['NOMOR KARTU KELUARGA'] || ''),
+            'NIK': maskOn ? samarkanNIK(d['NIK']) : String(d['NIK'] || ''),
+            'Nama Lengkap': d['NAMA'] || '',
+            'L/P': lp,
+            'Tanggal Lahir / Usia': tglLahir ? `${tglLahir} (${umurAngka} th)` : `${umurAngka} th`,
+            'Alamat (Dusun)': d['DUSUN'] || '',
+            'Ket.': '-'
+          };
+        });
         const ws = XLSX.utils.json_to_sheet(rows);
-        XLSX.utils.book_append_sheet(wb, ws, 'Wajib Pilih');
-        XLSX.writeFile(wb, `Wajib_Pilih_${dusun || 'Semua_Dusun'}_${tgl}.xlsx`);
+        XLSX.utils.book_append_sheet(wb, ws, 'DPT');
+        XLSX.writeFile(wb, `DPT_${selectedTPS.replace(/[^a-zA-Z0-9]/g, '_')}_${tgl}.xlsx`);
         return;
       }
 
